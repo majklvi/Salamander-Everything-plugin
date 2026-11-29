@@ -277,3 +277,7 @@ In each running host, **Hledat v Everything** was legible above the results befo
 ### Settings layout and Defaults for 0.5.2
 
 The native Advanced Find dialog (`IDD_FINDADVANCED`) uses **Reset, OK, Cancel, Help**. Everything Search follows that order with **Defaults** for the reset action. In a Czech Samandarin 0.16 x64 test, the plugin submenu showed a separator above Settings and Help. The Settings window placed Advanced below the column choices and the hints link beside Maximum results. Defaults changed the source from Everything 1.5 to Automatic and replaced Run count with Parent folder. After Cancel, reopening Settings showed the original source and columns. Repeating Defaults and clicking OK updated the open panel to show Parent folder. The x64 build produced the English CHM and all 33 language modules passed the compiled resource check.
+
+### Result limit hint paragraphs
+
+In Samandarin 0.17 x64, the English, Czech and Slovak Settings dialogs displayed three paragraphs when the hint beside the result limit was clicked. Each popup showed two lines about the default of 200, two about the tested limit of 5,000 and three about unlimited searches, with a blank line between paragraphs. The English text and line breaks matched the original tooltip.

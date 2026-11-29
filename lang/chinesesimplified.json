@@ -103,7 +103,7 @@
   "Start {1} in this Windows session with IPC enabled, then open the search again.": "在此 Windows 会议中,使用 IPC 启用开始 {1} ,然後重新开启搜寻。",
   "System": "系统",
   "Temporary": "临时",
-  "The default limit of 200 keeps searches fast. When more items match, the panel shows the first 200 in the current search order. A limit of 5,000 worked reliably in testing. Enter 0 to show every match. With millions of indexed items, broad searches can use more memory and slow down the panel.": "默认上限为 200，可保持搜索速度。匹配项更多时，按当前顺序显示前 200 项。测试中，设置为 5000 也能可靠运行。输入 0 可显示所有匹配项。如果索引中有数百万个项目，范围较广的查询可能占用更多内存，并使面板响应变慢。",
+  "The default of 200 keeps searches fast. If more items match,\nthe panel shows the first 200 in the current search order.\n\nA limit of 5,000 worked reliably in testing. Choose a limit\nthat suits your searches and your computer.\n\nEnter 0 to show all matches. If your index contains millions\nof items, a broad search can use more memory and make the\npanel slow to respond while it loads the results.": "默认上限为 200，可保持搜索速度。\n匹配项更多时，按当前顺序显示前 200 项。\n\n测试中，设置为 5000 也能可靠运行。\n请根据搜索需求和计算机性能选择上限。\n\n输入 0 可显示所有匹配项。\n如果索引中有数百万个项目，范围较广的查询可能占用更多内存，并使面板响应变慢。",
   "The index entry has no absolute disk path.": "指数输入没有绝对的磁盘路径。",
   "The indexed item has changed type. Search again before opening it.": "索引的项目已经改变了类型。 打开它之前再寻找。",
   "The indexed item is unavailable.": "索引的项目不可用。",

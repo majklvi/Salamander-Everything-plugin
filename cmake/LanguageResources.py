@@ -18,7 +18,7 @@ if labels.keys() != english.keys():
     raise ValueError(f'{lang}: catalog differs from English: {labels.keys() ^ english.keys()}')
 
 def quote(text):
-    return '"' + text.replace('"', '""') + '"'
+    return '"' + text.replace('"', '""').replace('\n', r'\n') + '"'
 
 for key, text in labels.items():
     if not text.strip() or sorted(re.findall(r'\{\d+\}', key)) != sorted(re.findall(r'\{\d+\}', text)):

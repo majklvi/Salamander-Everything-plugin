@@ -103,7 +103,7 @@
   "Start {1} in this Windows session with IPC enabled, then open the search again.": "この Windows セッションで IPC を有効にすることで {1} を起動し、再び検索を開きます。",
   "System": "システム",
   "Temporary": "一時",
-  "The default limit of 200 keeps searches fast. When more items match, the panel shows the first 200 in the current search order. A limit of 5,000 worked reliably in testing. Enter 0 to show every match. With millions of indexed items, broad searches can use more memory and slow down the panel.": "既定の上限は 200 件です。検索が速く、該当項目が多い場合は現在の並び順で先頭の 200 件を表示します。テストでは上限を 5,000 件にしても安定して動作しました。すべて表示するには 0 を入力してください。数百万件の項目を登録した索引では、対象の広い検索でメモリ使用量が増え、パネルの応答が遅くなる場合があります。",
+  "The default of 200 keeps searches fast. If more items match,\nthe panel shows the first 200 in the current search order.\n\nA limit of 5,000 worked reliably in testing. Choose a limit\nthat suits your searches and your computer.\n\nEnter 0 to show all matches. If your index contains millions\nof items, a broad search can use more memory and make the\npanel slow to respond while it loads the results.": "既定の上限は 200 件です。\n検索が速く、該当項目が多い場合は現在の並び順で先頭の 200 件を表示します。\n\nテストでは上限を 5,000 件にしても安定して動作しました。\n検索内容とコンピューターに合った上限を選んでください。\n\nすべて表示するには 0 を入力してください。\n数百万件の項目を登録した索引では、対象の広い検索でメモリ使用量が増え、パネルの応答が遅くなる場合があります。",
   "The index entry has no absolute disk path.": "インデックス入力には絶対的なディスクパスがない。",
   "The indexed item has changed type. Search again before opening it.": "インデックスされたアイテムはタイプを変更しました。 開く前に再検索。",
   "The indexed item is unavailable.": "インデックスされたアイテムは利用できません。",

@@ -103,7 +103,7 @@
   "Start {1} in this Windows session with IPC enabled, then open the search again.": "이 Windows 세션에서 IPC가 활성화된 경우 {1}을 시작한 다음 검색을 다시 열어보세요.",
   "System": "시스템",
   "Temporary": "임시",
-  "The default limit of 200 keeps searches fast. When more items match, the panel shows the first 200 in the current search order. A limit of 5,000 worked reliably in testing. Enter 0 to show every match. With millions of indexed items, broad searches can use more memory and slow down the panel.": "기본 제한인 200개는 검색 속도를 빠르게 유지합니다. 일치하는 항목이 더 많으면 현재 정렬 순서대로 처음 200개만 표시합니다. 테스트에서는 5,000개도 안정적으로 작동했습니다. 모든 결과를 보려면 0을 입력하세요. 인덱스에 수백만 개의 항목이 있으면 범위가 넓은 검색에서 메모리 사용량이 늘고 패널이 느려질 수 있습니다.",
+  "The default of 200 keeps searches fast. If more items match,\nthe panel shows the first 200 in the current search order.\n\nA limit of 5,000 worked reliably in testing. Choose a limit\nthat suits your searches and your computer.\n\nEnter 0 to show all matches. If your index contains millions\nof items, a broad search can use more memory and make the\npanel slow to respond while it loads the results.": "기본 제한인 200개는 검색 속도를 빠르게 유지합니다. 일치하는 항목이 더 많으면 현재 정렬 순서대로 처음\n200개만 표시합니다.\n\n테스트에서는 5,000개도 안정적으로 작동했습니다. 검색 방식과 컴퓨터 성능에 맞는 제한을 선택하세요.\n\n모든 결과를 보려면 0을 입력하세요. 인덱스에 수백만 개의 항목이 있으면 범위가 넓은 검색에서 메모리\n사용량이 늘고 패널이 느려질 수 있습니다.",
   "The index entry has no absolute disk path.": "인덱스 입력에는 절대 디스크 경로가 없습니다.",
   "The indexed item has changed type. Search again before opening it.": "인덱스 된 항목은 유형을 변경했습니다. 열기 전에 다시 찾아보세요.",
   "The indexed item is unavailable.": "인덱스된 항목은 사용할 수 없습니다.",
