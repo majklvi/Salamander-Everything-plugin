@@ -27,9 +27,11 @@ Rows VisibleFileOrder(int panel = PANEL_SOURCE)
     return rows;
 }
 
-// Menu and accelerator IDs from the pinned 0.16 resource.rh2.
+// Standard menu and accelerator IDs shared by the classic hosts and Samandarin.
 constexpr UINT leftName = 688, rightName = 694, activeName = 700;
+#if !defined(EVERYTHING_SEARCH_CLASSIC_HOST)
 constexpr UINT leftCustom = 2860, rightCustom = 2892, customCount = 32;
+#endif
 constexpr DWORD nativeOrders[] = {EVERYTHING_SORT_NAME_ASCENDING, EVERYTHING_SORT_EXTENSION_ASCENDING,
                                   EVERYTHING_SORT_DATE_MODIFIED_ASCENDING, EVERYTHING_SORT_SIZE_ASCENDING};
 bool settingHostOrder = false;
@@ -96,9 +98,15 @@ LRESULT CALLBACK HeaderProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, bool& for
     auto* listing = gGeneral->GetPanelPluginData(PANEL_SOURCE);
     pressedHeader = nullptr;
     RememberResultSelection(fs);
+#if !defined(EVERYTHING_SEARCH_CLASSIC_HOST)
     BeginHeaderSortObservation();
+#endif
     const LRESULT result = DefSubclassProc(hwnd, msg, wp, lp);
+#if defined(EVERYTHING_SEARCH_CLASSIC_HOST)
+    const DWORD ascending = 0;
+#else
     const auto ascending = EndHeaderSortObservation();
+#endif
     if (IsResultsFS(fs) && gGeneral->GetPanelPluginFS(PANEL_SOURCE) == fs &&
         gGeneral->GetPanelPluginData(PANEL_SOURCE) == listing && IsListingCurrent(fs)) {
         const DWORD native = CheckedNativeSort(gGeneral->GetSourcePanel());
@@ -114,6 +122,8 @@ bool HandleNativeSortCommand(UINT command)
     if (settingHostOrder) return false;
     int panel;
     UINT first;
+#if !defined(EVERYTHING_SEARCH_CLASSIC_HOST)
+    // The classic hosts use this part of the command range for other menus.
     if (command >= leftCustom && command < rightCustom + customCount) {
         panel = command < rightCustom ? PANEL_LEFT : PANEL_RIGHT;
         auto* fs = gGeneral->GetPanelPluginFS(panel);
@@ -124,6 +134,7 @@ bool HandleNativeSortCommand(UINT command)
         SetResultSort(fs, ClickOrder(fs, order));
         return true;
     }
+#endif
     if (command >= leftName && command < leftName + 4) { panel = PANEL_LEFT; first = leftName; }
     else if (command >= rightName && command < rightName + 4) { panel = PANEL_RIGHT; first = rightName; }
     else if (command >= activeName && command < activeName + 4) { panel = PANEL_SOURCE; first = activeName; }
@@ -152,6 +163,11 @@ void ApplyNativeOrder(HWND frame, int panel)
     auto* listing = gGeneral->GetPanelPluginData(panel);
     const auto sort = GetResultSort(fs);
     if (!TakeNativeOrderUpdate(listing, sort)) return;
+#if defined(EVERYTHING_SEARCH_CLASSIC_HOST)
+    // The classic host only sorts on built-in fields. Ranked pages carry
+    // zero-padded ranks in their names so Name ascending preserves SDK order.
+    const auto displaySort = UsesRankedNames(sort) ? EVERYTHING_SORT_NAME_ASCENDING : sort;
+#else
     if (UsesRankedNames(sort)) {
         for (UINT index = 0; index < customCount; ++index) {
             const auto order = CustomMenuOrder(listing, index);
@@ -170,7 +186,9 @@ void ApplyNativeOrder(HWND frame, int panel)
         previous = {};
         return;
     }
-    const auto ascending = (sort & 1) ? sort : sort - 1;
+    const auto displaySort = sort;
+#endif
+    const auto ascending = (displaySort & 1) ? displaySort : displaySort - 1;
     const auto i = std::find(std::begin(nativeOrders), std::end(nativeOrders), ascending);
     if (i == std::end(nativeOrders)) return;
     const UINT base = panel == PANEL_LEFT ? leftName : rightName;
@@ -191,7 +209,7 @@ void ApplyNativeOrder(HWND frame, int panel)
     if (!checked || checked == ascending)
         SendMessageW(frame, WM_COMMAND, cmd == base ? base + 1 : base, 0);
     SendMessageW(frame, WM_COMMAND, cmd, 0);
-    bool reverse = sort != ascending;
+    bool reverse = displaySort != ascending;
     if (ascending == EVERYTHING_SORT_DATE_MODIFIED_ASCENDING) {
         const auto rows = VisibleFileOrder(panel);
         if (rows.size() > 1 && rows.front()->hit.modified > rows.back()->hit.modified)
@@ -213,6 +231,7 @@ void StopObservingResultHeader(HWND header)
         StopObservingWindow(header, HeaderProc);
 }
 
+#if !defined(EVERYTHING_SEARCH_CLASSIC_HOST)
 void ApplyRankedOrder(HWND frame, CPluginFSInterfaceAbstract* fs)
 {
     if (!UsesRankedNames(GetResultSort(fs)) || !IsListingCurrent(fs)) return;
@@ -243,3 +262,4 @@ void ApplyRankedOrder(HWND frame, CPluginFSInterfaceAbstract* fs)
         }
     }
 }
+#endif

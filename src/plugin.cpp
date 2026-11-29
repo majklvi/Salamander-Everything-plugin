@@ -16,12 +16,16 @@ CSalamanderGeneralAbstract* gGeneral = nullptr;
 
 bool UseHostDarkTheme()
 {
+#ifdef EVERYTHING_SEARCH_CLASSIC_HOST
+    return false;
+#else
     BOOL dark = FALSE;
     gGeneral->GetConfigParameter(SALCFG_USEWINDOWSDARKMODE, &dark, sizeof(dark), nullptr);
     HIGHCONTRASTW contrast{sizeof(contrast), 0, nullptr};
     if (SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(contrast), &contrast, 0) &&
         (contrast.dwFlags & HCF_HIGHCONTRASTON)) dark = FALSE;
     return dark != FALSE;
+#endif
 }
 
 namespace {
@@ -29,7 +33,6 @@ namespace {
 constexpr int openSearch = 1;
 constexpr int settingsCommand = 5;
 constexpr int helpCommand = 6;
-char fsName[MAX_PATH]{};
 constexpr char columnsSetting[] = "ResultColumnsV2";
 
 HICON LoadSourceIcon()
@@ -50,21 +53,24 @@ HICON LoadSourceIcon()
     return icon;
 }
 
-void RegisterMenuIcon(CSalamanderConnectAbstract* host)
+int RegisterMenuIcon(CSalamanderConnectAbstract* host)
 {
     HICON icon = LoadSourceIcon();
-    if (!icon) return;
+    if (!icon) return -1;
+    int index = -1;
     auto* list = gGUI->CreateIconList();
     if (list) {
         if (list->Create(16, 16, 1) && list->ReplaceIcon(0, icon)) {
             host->SetIconListForGUI(list);
             host->SetPluginIcon(0);
             host->SetPluginMenuAndToolbarIcon(0);
+            index = 0;
         } else {
             gGUI->DestroyIconList(list);
         }
     }
     DestroyIcon(icon);
+    return index;
 }
 
 bool FocusedHit(SearchHit& hit)
@@ -84,11 +90,8 @@ public:
         return 0;
     }
     BOOL WINAPI ExecuteMenuItem(CSalamanderForOperationsAbstract*, HWND parent, int id, DWORD) override {
-        if (id == openSearch &&
-            (IsResultsFS(gGeneral->GetPanelPluginFS(PANEL_SOURCE)) ||
-             gGeneral->ChangePanelPathToPluginFS(PANEL_SOURCE, fsName, "\\"))) {
-            RetryFailedSearch(gGeneral->GetPanelPluginFS(PANEL_SOURCE));
-            ShowEditorForActivePanel();
+        if (id == openSearch) {
+            GetFilesystemProvider()->ExecuteChangeDriveMenuItem(PANEL_SOURCE);
         } else if (id == helpCommand) {
             gGeneral->OpenHtmlHelp(parent, HHCDisplayContext, IDH_SEARCH, FALSE);
         } else if (id == settingsCommand) {
@@ -119,7 +122,8 @@ public:
         MessageBoxW(parent, text.c_str(), L"Everything Search", MB_OK | MB_ICONINFORMATION);
     }
     void WINAPI Connect(HWND, CSalamanderConnectAbstract* host) override {
-        RegisterMenuIcon(host);
+        const int icon = RegisterMenuIcon(host);
+        host->SetChangeDriveMenuItem("\tEverything Search", icon);
         host->AddMenuItem(-1, UiText("&Open search"), SALHOTKEY('E', HOTKEYF_CONTROL | HOTKEYF_SHIFT), openSearch, FALSE,
                           MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
         host->AddMenuItem(-1, UiText("Open &containing folder"), 0, openContainingFolder, TRUE,
@@ -134,8 +138,10 @@ public:
         switch (event) {
         case PLUGINEVENT_PANELACTIVATED:
         case PLUGINEVENT_PANELSSWAPPED:
+#ifndef EVERYTHING_SEARCH_CLASSIC_HOST
         case PLUGINEVENT_PATHCHANGED:
         case PLUGINEVENT_TABCHANGED:
+#endif
         case PLUGINEVENT_CONFIGURATIONCHANGED:
         case PLUGINEVENT_SETTINGCHANGE:
             ScheduleEditorSync();
@@ -241,10 +247,19 @@ extern "C" int WINAPI SalamanderPluginGetSDKVer() { return LAST_VERSION_OF_SALAM
 
 extern "C" CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbstract* host) {
     SalamanderVersion = host->GetVersion();
+#ifdef EVERYTHING_SEARCH_CLASSIC_HOST
+    // The editor also binds private host windows identified for this release.
+    if (SalamanderVersion != LAST_VERSION_OF_SALAMANDER) return nullptr;
+    char author[64];
+    if (!WideCharToMultiByte(CP_ACP, 0, L"Michal Várady", -1, author, sizeof(author), nullptr, nullptr))
+        return nullptr;
+#else
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER) return nullptr;
+    constexpr char author[] = "Michal Várady";
+#endif
     if (!localization::Initialize(gInstance, host->LoadLanguageModule(host->GetParentWindow(), "Everything Search")) ||
         !host->SetBasicPluginData("Everything Search", FUNCTION_FILESYSTEM | FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
-                                  EVERYTHING_SEARCH_VERSION, "Michal Várady",
+                                  EVERYTHING_SEARCH_VERSION, author,
                                   UiText("Search the Everything index in a fixed panel field."), "EverythingSearch",
                                   nullptr, "everything")) {
         return nullptr;
@@ -253,7 +268,6 @@ extern "C" CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPlu
     gGeneral = host->GetSalamanderGeneral();
     gGUI = host->GetSalamanderGUI();
     gGeneral->SetHelpFileName("EverythingSearch.chm");
-    gGeneral->GetPluginFSName(fsName, 0);
     RefreshFilterCatalog();
     static SearchPlugin plugin;
     return &plugin;

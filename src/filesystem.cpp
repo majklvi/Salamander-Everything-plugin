@@ -552,7 +552,22 @@ public:
     }
     void WINAPI ConvertPathToInternal(const char*, int, char*) override {}
     void WINAPI ConvertPathToExternal(const char*, int, char*) override {}
-    void WINAPI ExecuteChangeDriveMenuItem(int) override {}
+    void WINAPI ExecuteChangeDriveMenuItem(int panel) override {
+        auto* fs = gGeneral->GetPanelPluginFS(panel);
+        if (!IsResultsFS(fs)) {
+            char fsName[MAX_PATH]{};
+            gGeneral->GetPluginFSName(fsName, 0);
+            if (!gGeneral->ChangePanelPathToPluginFS(panel, fsName, "\\")) return;
+            fs = gGeneral->GetPanelPluginFS(panel);
+        }
+        RetryFailedSearch(fs);
+        // A second Drive bar can target the inactive panel. Leave input focus
+        // in the source panel while installing the search field in the other.
+        if (fs && fs == gGeneral->GetPanelPluginFS(PANEL_SOURCE))
+            ShowEditorForActivePanel();
+        else
+            ScheduleEditorSync();
+    }
     BOOL WINAPI ChangeDriveMenuItemContextMenu(HWND, int, int, int, CPluginFSInterfaceAbstract*,
                                              const char*, int, BOOL, BOOL&, BOOL&, int&, void*&) override {
         return FALSE;

@@ -1,6 +1,6 @@
 # Build and run Everything Search
 
-Everything Search 0.5.2 is a native x64 filesystem plugin for Open Samandarin 0.16. It queries a running Everything 1.4 or 1.5 instance selected in Settings. Both SDK clients and their license notices are built into the plugin. Install and run an IPC-capable Everything edition in the same Windows session. [Everything SDK](https://www.voidtools.com/support/everything/sdk/) Â· [File action and sort tests](milestone-4.md)
+Everything Search 0.5.3 has x64 builds for Altap Salamander 4.0, Open Salamander 5.0 and Open Samandarin 0.16. It queries a running Everything 1.4 or 1.5 instance selected in Settings. Both SDK clients and their license notices are built into the plugin. Install and run an IPC-capable Everything edition in the same Windows session. [Everything SDK](https://www.voidtools.com/support/everything/sdk/) Â· [File action and sort tests](milestone-4.md)
 
 ## Build
 
@@ -22,6 +22,55 @@ If you already have the pinned headers, set `$sdk` to that directory and run the
 Building the plugin also builds 33 resource-only DLLs in `Release/lang`. Keep this directory beside the SPL. Both use the same numeric file version. The plugin calls the 0.16 SDK’s `LoadLanguageModule` at startup. Samandarin chooses the module for its active language and owns its lifetime. Samandarin 0.17 supports this layout for third-party plugins. [Host language loader](https://github.com/KRtkovo-eu-AI/salamander/blob/0e9401c18bc17b7d24db069e93160b82d1fa36d2/src/langpack.cpp)
 
 Edit the UTF-8 catalogs under `lang/`. Keep each catalog’s keys in sync with English and preserve numbered placeholders such as `{1}`. The resource generator validates these before compiling the string table and the two dialog templates. `locales.json` records the module names and Windows language IDs used by Samandarin. Build and install the SPL and SLGs together after changing a catalog. The manual is compiled separately in English. Run `python tests/localization/verify.py out/build/Release/EverythingSearch.spl` to compare every compiled string with its catalog, check the dialog resources and verify the language and version records.
+
+### Altap Salamander 4.0 and Open Salamander 5.0
+
+Use one source tree and a separate build directory for each host. CMake verifies the seven SDK headers for the selected revision. The two classic builds share the two-panel editor and file-action adaptations. Each checks the host interface version at startup.
+
+| CMake host | Plugin interface | Pinned SDK directory |
+| --- | --- | --- |
+| `altap4` | 102 | [Altap 4.0 headers, tag SDK-4.0](https://github.com/lejcik/as-sdk4-unofficial/tree/39f867849800df4c47c8ae769c849b76694cd971/salamand/plugins/shared) |
+| `open5` | 103 | [Open Salamander 5.0 headers](https://github.com/OpenSalamander/salamander/tree/a201fa3cc708c74dc1f4eea7032e0758840447a1/src/plugins/shared) |
+| `samandarin` (default) | 106 | [Open Samandarin 0.16 headers](https://github.com/KRtkovo-eu-AI/salamander/tree/7382688b9ba1c9471a27b19f36beba65825b2940/src/plugins/shared) |
+
+```powershell
+git clone --depth 1 --branch SDK-4.0 https://github.com/lejcik/as-sdk4-unofficial.git out/sdk-altap4
+git clone --filter=blob:none --sparse https://github.com/OpenSalamander/salamander.git out/sdk-open5
+git -C out/sdk-open5 sparse-checkout set src/plugins/shared
+git -C out/sdk-open5 checkout --detach a201fa3cc708c74dc1f4eea7032e0758840447a1
+$sdkDirs = @{altap4 = 'out/sdk-altap4/salamand/plugins/shared'; open5 = 'out/sdk-open5/src/plugins/shared'}
+foreach ($target in $sdkDirs.Keys) {
+    $sdk = (Resolve-Path $sdkDirs[$target]).Path
+    $build = "out/ports/build/$target"
+    cmake -S . -B $build -G "Visual Studio 18 2026" -A x64 "-DSALAMANDER_HOST=$target" "-DSALAMANDER_SDK_DIR:PATH=$sdk"
+    cmake --build $build --config Release --target EverythingSearch --parallel 1
+}
+```
+
+Each build produces `Release/EverythingSearch.spl` and a sibling `lang/` directory. With an HTML Help compiler configured, run `cpack -C Release --config "$build/CPackConfig.cmake" -B "$build"` for each target. Each ZIP filename includes the host name, host version and x64 architecture. Extract the appropriate ZIP into the corresponding host installation.
+
+### Version 0.5.3 drive menus and viewer navigation
+
+Altap Salamander 4.0 x64 initially showed the cached 0.5.2 registration after updating the files. **Test** in Plugins Manager loaded 0.5.3 and enabled **Show Everything Search item in Change Drive menu and Drive bar**. Unchecking it, unloading and loading the plugin again preserved the unchecked state. Re-enabling it restored the magnifier in the drive bar and the item in both menus. Alt+F1 opened the search in the left panel and Alt+F2 opened an independent search on the right. Open Salamander 5.0 x64 also opened both menus and retained separate queries. F1 in its search field displayed the new drive-menu instructions from the English CHM.
+
+Samandarin's development branch `release/5.0-samandarin-0.17` was checked at `0e9401c18bc17b7d24db069e93160b82d1fa36d2`. PictView and the internal viewer can navigate a disk Branch View. Opening a file from a plugin file system passes a source ID and file index of `-1`. The public viewer enumeration service reads an existing source and has no method for registering an Everything result list. [Disk Branch View viewer support](https://github.com/KRtkovo-eu-AI/salamander/pull/864) | [FS viewer launch](https://github.com/KRtkovo-eu-AI/salamander/blob/0e9401c18bc17b7d24db069e93160b82d1fa36d2/src/zip.cpp#L6575-L6585) | [Enumeration service](https://github.com/KRtkovo-eu-AI/salamander/blob/0e9401c18bc17b7d24db069e93160b82d1fa36d2/src/plugins/shared/spl_gen.h#L918-L945)
+
+The same Samandarin ZIP opened independent left and right queries through the drive menus in 0.16 and 0.17. Clicking the drive-bar magnifier in 0.16 returned focus to the current query. On the 0.17 revision above, a test index contained two different bitmaps called `ES053Viewer.bmp` in `Alpha-red` and `Beta-green`. From disk Branch View, Space in PictView moved from Alpha-red to Beta-green, and Backspace returned to Alpha-red. From the Everything FS, F3 opened the configured PictView on the correct file. With both matches visible in the panel, PictView reported `No more images available`. Choosing PictView through View With gave the same result. The internal viewer also kept the original file after Next and Previous.
+
+### Classic x64 acceptance checks, November 29, 2026
+
+Each host loaded the SPL and English SLG from its extracted 0.5.2 ZIP. A named Everything 1.4.1.1032 instance indexed two real text files in a test folder. The directory in the opposite panel was kept separate from that folder.
+
+| Host | Open search | Query and observed result | Open file |
+| --- | --- | --- | --- |
+| Altap Salamander 4.0 x64 | Plugins > Everything Search > Open search, left panel | `exact:ES-Altap40-panel-verify.txt` returned 1 of 1, 88 bytes, with its indexed parent directory | Down focused the native list. Enter opened the file in Notepad. Its title and document text identified the Altap fixture. |
+| Open Salamander 5.0 x64 | Ctrl+Shift+E, right panel | `exact:ES-Open50-panel-verify.txt` returned 1 of 1, 87 bytes, with its indexed parent directory | Down focused the native list. Enter opened the file in Notepad. Its title and document text identified the Open Salamander fixture. |
+
+Altap used the original Fine-signed executable from the 4.0 x64 distribution. Its bundled Encrypt & Decrypt plugin occupied the default search shortcut. Open Salamander used the upstream SDK revision listed above for both host and plugin. The test host changed one configuration-root string in `src/mainwnd2.cpp` to keep its registry settings separate from the existing 5.0 profile. All other host source files matched upstream, including the plugin loader and panels. Both editors opened the installed English Getting started topic with F1. The Altap Plugins menu opened the same manual through Help.
+
+With a narrow left panel in Detailed view, the query `ESCompactQA` returned two long filenames that differed only at the end. With **Shorten long names and parent folders** enabled, both hosts showed the same name prefix followed by three dots and kept the end of the parent folder visible. Clearing the option widened Name and restored horizontal scrolling. Re-enabling it and selecting **Extension** displayed `txt` in a separate Ext column on both rows. Enter opened the second row (`BETA.txt` suffix) from Altap and the first (`ALPHA.txt` suffix) from Open Salamander. The titles and document contents in Notepad confirmed both identities. In Altap, F1 in Settings opened the updated shortening instructions from the packaged CHM.
+
+Both classic packages passed the 33-language resource check, and their SPL exports returned 102 and 103 respectively. The Samandarin control build returned 106. The result-identity and prerequisite regression suites passed for all three targets.
 
 ## Install and open
 

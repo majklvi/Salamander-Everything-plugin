@@ -66,7 +66,7 @@ public:
 
     CPluginDataInterfaceAbstract* listing = nullptr;
 
-    TestView() {
+    explicit TestView(DWORD initialMode = VIEW_MODE_DETAILED) : mode(initialMode) {
         CColumn name{};
         name.ID = COLUMN_ID_NAME;
         name.SupportSorting = TRUE;
@@ -84,8 +84,8 @@ public:
         return std::string(buffer, length);
     }
 
-    DWORD WINAPI GetViewMode() override { return VIEW_MODE_DETAILED; }
-    void WINAPI SetViewMode(DWORD, DWORD) override {}
+    DWORD WINAPI GetViewMode() override { return mode; }
+    void WINAPI SetViewMode(DWORD value, DWORD) override { mode = value; }
     void WINAPI GetTransferVariables(const CFileData**& row, int*& dir, char*& text, int*& len,
                                     DWORD*& rowData, CPluginDataInterfaceAbstract**& data, DWORD*& column) override {
         row = &file;
@@ -118,6 +118,7 @@ public:
     }
 
 private:
+    DWORD mode;
     const CFileData* file = nullptr;
     DWORD customData = 0;
     char buffer[TRANSFER_BUFFER_MAX]{};
@@ -132,6 +133,8 @@ struct TestHost {
     int postedCommand = 0;
     void PostMenuExtCommand(int id, BOOL) { postedCommand = id; }
     CPluginFSInterfaceAbstract* active = nullptr;
+    CPluginFSInterfaceAbstract* inactive = nullptr;
+    int sourceSide = PANEL_LEFT;
     TestDirectory* listing = nullptr;
     int caret = 0;
 
@@ -165,7 +168,15 @@ struct TestHost {
     BOOL CloseDetachedFS(HWND, CPluginFSInterfaceAbstract*) { return FALSE; }
     void DisconnectFSFromPanel(HWND, int) {}
     CPluginFSInterfaceAbstract* GetPanelPluginFS(int panel) {
-        return panel == PANEL_LEFT || panel == PANEL_SOURCE ? active : nullptr;
+        return panel == sourceSide || panel == PANEL_SOURCE ? active : inactive;
+    }
+    void GetPluginFSName(char* name, int) { strcpy_s(name, MAX_PATH, "everything2"); }
+    BOOL ChangePanelPathToPluginFS(int panel, const char* name, const char* path) {
+        if (std::strcmp(name, "everything2") || std::strcmp(path, "\\")) return FALSE;
+        auto& slot = panel == sourceSide || panel == PANEL_SOURCE ? active : inactive;
+        if (slot) throw std::runtime_error("An existing search was reopened");
+        slot = GetFilesystemProvider()->OpenFS(name, 0);
+        return slot != nullptr;
     }
     CPluginDataInterfaceAbstract* GetPanelPluginData(int) {
         return listing ? listing->data : nullptr;

@@ -1,15 +1,20 @@
-Everything Search 0.5.2 for Open Samandarin 0.16 x64
+Everything Search 0.5.3 for Windows x64
 
 Install
 1. Install and start Everything 1.4 or 1.5 in the same Windows session.
    Downloads: https://www.voidtools.com/downloads/
-2. Unzip the entire archive into the folder containing salamand.exe.
+2. Select the archive for the host in the destination directory:
+     *-Altap-Salamander-4.0-x64.zip         Altap Salamander 4.0
+     *-Open-Salamander-5.0-x64.zip          Open Salamander 5.0
+     *-Open-Samandarin-0.16-0.17-x64.zip    Open Samandarin 0.16 / 0.17
+   Unzip the entire archive into the folder containing that salamand.exe.
    Keep plugins\EverythingSearch\lang beside EverythingSearch.spl.
-   Samandarin selects the plugin language when it loads the plugin.
+   The host selects the plugin language when it loads the plugin.
 3. In Plugins > Plugins Manager, choose Add and select
    plugins\EverythingSearch\EverythingSearch.spl. If already listed, choose Test to load it.
-4. In Detailed view with column headings visible, press Ctrl+Shift+E and type
-   exact:salamand.exe. Press F1 in the search field for the English manual.
+4. In Detailed view, choose Plugins > Everything Search > Open search and
+   type exact:salamand.exe. Ctrl+Shift+E opens search when available; Altap
+   4.0 can reserve it for Encrypt & Decrypt. Press F1 for the English manual.
    If using another help language, copy help\english\EverythingSearch.chm
    beside the salamand.chm for that language.
 
@@ -18,9 +23,9 @@ Leave all Everything search tabs, close the plugin help viewer, and unload
 Everything Search in Plugins Manager. Extract the new ZIP into the same
 folder, replacing its files. Use Test on the existing entry to reload it.
 If Windows reports the CHM is in use after closing Help, exit that copy of
-Samandarin, extract the ZIP again, and restart it.
+Salamander, extract the ZIP again, and restart it.
 
-The search field uses the panel layout of Open Samandarin 0.16 x64. Other
-host versions and views may not display the field. Everything Search uses
+The search field uses the Detailed panel layout of the selected host.
+These x64 builds use Windows 10 version 1607 or newer APIs. Everything Search uses
 IPC to query your Everything index. If a stopped portable copy is outside
 the standard installation folders, start it manually, then reopen search.

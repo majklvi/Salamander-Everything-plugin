@@ -4,10 +4,16 @@
 #include <iostream>
 
 namespace {
+#ifdef EVERYTHING_SEARCH_CLASSIC_HOST
+constexpr bool classicHost = true;
+#else
+constexpr bool classicHost = false;
+#endif
 TestHost testHost;
 SearchKey submitted{};
 std::wstring submittedText;
 SearchHit opened;
+CPluginFSInterfaceAbstract* editorFocus = nullptr;
 bool simulateDiskNavigation = false;
 }
 
@@ -30,6 +36,7 @@ int ResultScrollPosition(CPluginFSInterfaceAbstract*) { return scrollPosition; }
 void RestoreResultScroll(CPluginFSInterfaceAbstract*, int position) { scrollPosition = position; }
 HWND ResultLayoutWindow(BOOL) { return layoutWindow; }
 void ForgetEditorFS(CPluginFSInterfaceAbstract*) {}
+void ShowEditorForActivePanel() { editorFocus = testHost.GetPanelPluginFS(PANEL_SOURCE); }
 void ScheduleEditorSync() {}
 void SubmitSearch(SearchKey key, const std::wstring& text) { submitted = key; submittedText = text; }
 void CancelSearch(std::uint64_t) {}
@@ -79,6 +86,32 @@ bool DisplaysRocket(const std::string& shown)
     wchar_t decoded[MAX_PATH]{};
     return MultiByteToWideChar(CP_ACP, 0, shown.c_str(), -1, decoded, MAX_PATH) &&
            std::wstring_view(decoded).find(L"🚀") != std::wstring_view::npos;
+}
+
+void CheckChangeDriveItem()
+{
+    auto* provider = GetFilesystemProvider();
+    // Alt+F2 activates the right panel before invoking the FS drive command.
+    testHost.sourceSide = PANEL_RIGHT;
+    provider->ExecuteChangeDriveMenuItem(PANEL_SOURCE);
+    auto* right = testHost.active;
+    Check(IsResultsFS(right) && editorFocus == right && !testHost.inactive,
+          "the Change Drive command opens and focuses the search in the selected panel");
+    SetQuery(right, L"right query");
+    editorFocus = nullptr;
+    provider->ExecuteChangeDriveMenuItem(PANEL_LEFT);
+    auto* left = testHost.inactive;
+    Check(IsResultsFS(left) && left != right && !editorFocus && GetQuery(right) == L"right query",
+          "a separate Drive bar opens its own search and leaves the source panel alone");
+    SetQuery(left, L"left query");
+    provider->ExecuteChangeDriveMenuItem(PANEL_LEFT);
+    provider->ExecuteChangeDriveMenuItem(PANEL_RIGHT);
+    Check(GetQuery(left) == L"left query" && GetQuery(right) == L"right query" && editorFocus == right,
+          "reopening either Drive bar item retains its panel's query");
+    provider->CloseFS(right);
+    provider->CloseFS(left);
+    testHost.active = testHost.inactive = editorFocus = nullptr;
+    testHost.sourceSide = PANEL_LEFT;
 }
 
 void RunChecks()
@@ -241,6 +274,14 @@ void RunChecks()
     Check((masked.validData & VALID_DATA_EXTENSION) && std::string_view(masked.files[0].Ext) == "pdf" &&
           std::string_view(masked.files[0].Name) == "report.pdf" && HasFilteredRanks(masked.data),
           "ranked native filter receives the exact basename and extension");
+    if constexpr (classicHost) {
+        TestView rankedView;
+        masked.data->SetupView(TRUE, &rankedView, nullptr, nullptr);
+        const size_t rank = rankedView.columns.size() - 1;
+        Check(!std::strcmp(rankedView.columns[rank].Name, "Rank") && !rankedView.columns[rank].SupportSorting &&
+              rankedView.Cell(rank, masked.files[0]) == "1" && rankedView.Cell(rank, masked.files[2]) == "3",
+              "filtered classic rows expose their original Everything rank in a separate column");
+    }
     testHost.panelFilter = false;
     testHost.listing = &ranked;
     provider->ExecuteOnFS(PANEL_LEFT, fs, "everything", 0, ranked.files[1], 0);
@@ -347,9 +388,16 @@ void CheckMetadata()
     listing.data->SetupView(TRUE, &view, nullptr, nullptr);
     const auto& file = listing.files[0];
     const auto& empty = listing.files[1];
-    Check(CustomMenuOrder(listing.data, 4) == leastOpenedSort &&
-          CustomMenuOrder(listing.data, 7) == EVERYTHING_SORT_PATH_ASCENDING,
-          "Run count and Parent folder have distinct native custom sort commands");
+    if constexpr (classicHost) {
+        Check(CustomMenuOrder(listing.data, 0) == 0 &&
+              std::none_of(view.columns.begin(), view.columns.end(), [](const CColumn& column) {
+                  return column.ID == COLUMN_ID_CUSTOM && column.SupportSorting;
+              }), "classic metadata columns omit unsupported native sort commands");
+    } else {
+        Check(CustomMenuOrder(listing.data, 4) == leastOpenedSort &&
+              CustomMenuOrder(listing.data, 7) == EVERYTHING_SORT_PATH_ASCENDING,
+              "Run count and Parent folder have distinct native custom sort commands");
+    }
     for (unsigned direction : {0u, 1u}) {
         SearchReply reply{};
         for (unsigned i = 0; i < 40; ++i)
@@ -357,24 +405,32 @@ void CheckMetadata()
         const auto selected = reply.properties.back().order;
         reply.key.sort = selected + direction;
         reply.hits = {full, zero};
+        for (auto& entry : reply.hits) entry.propertyValues[selected] = L"equal";
         auto page = std::make_shared<ResultPage>(std::move(reply));
         TestDirectory custom;
         Check(ListResultPage(page, &custom, custom.data), "listed a ranked property page");
         TestView properties;
         custom.data->SetupView(TRUE, &properties, nullptr, nullptr);
-        Check(CustomMenuOrder(custom.data, 31) == selected, "a late property has a native header command");
         auto col = std::find_if(properties.columns.begin(), properties.columns.end(),
             [&](const CColumn& c) { return BaseColumn(c.CustomData) == selected; });
         Check(col != properties.columns.end(), "the selected property remains visible");
-        col->CustomData |= sortKeyFlag;
         int index = static_cast<int>(col - properties.columns.begin());
-        auto firstKey = std::stoul(properties.Cell(index, custom.files[0]));
-        auto secondKey = std::stoul(properties.Cell(index, custom.files[1]));
-        Check(direction ? firstKey > secondKey : firstKey < secondKey,
-              "native header direction preserves the SDK rank of equal property values");
+        if constexpr (classicHost) {
+            Check(!col->SupportSorting && CustomMenuOrder(custom.data, 31) == 0 &&
+                  properties.Cell(index, custom.files[0]) == "equal" && properties.Cell(index, custom.files[1]) == "equal" &&
+                  std::string_view(custom.files[0].Name) == "001  sample.pdf" && std::string_view(custom.files[1].Name) == "002  empty",
+                  "classic Name sorting preserves Everything's order for equal property values");
+        } else {
+            Check(CustomMenuOrder(custom.data, 31) == selected, "a late property has a native header command");
+            col->CustomData |= sortKeyFlag;
+            auto firstKey = std::stoul(properties.Cell(index, custom.files[0]));
+            auto secondKey = std::stoul(properties.Cell(index, custom.files[1]));
+            Check(direction ? firstKey > secondKey : firstKey < secondKey,
+                  "native header direction preserves the SDK rank of equal property values");
+        }
     }
     listing.data->SetupView(TRUE, &view, nullptr, nullptr);
-    Check(view.columns.size() == 12 && view.columns.back().SupportSorting &&
+    Check(view.columns.size() == 12 && (view.columns.back().SupportSorting != FALSE) == !classicHost &&
           view.Cell(11, file) == R"(C:\meta)", "Parent folder is available on request");
     Check(view.columns[1].ID == COLUMN_ID_EXTENSION && view.columns[2].ID == COLUMN_ID_SIZE &&
           view.columns[3].ID == COLUMN_ID_DATE && file.Size.Value == *full.size &&
@@ -547,29 +603,82 @@ int main()
         TestView narrow;
         narrow.listing = masked.data;
         masked.data->SetupView(TRUE, &narrow, nullptr, nullptr);
-        auto nameCell = narrow.Cell(0, masked.files.front());
         auto folderCell = narrow.Cell(1, masked.files.front());
-        const auto& layout = static_cast<ListingData*>(masked.data)->layout;
-        Check(static_cast<int>(narrow.columns[0].Width) + layout.parent + MulDiv(10, layout.dpi, 96) <=
-                  layout.viewport - MulDiv(12, layout.dpi, 96),
-              "automatic Name and Parent folder widths leave a scaled margin at the panel edge");
-        Check(nameCell.size() < strlen(masked.files.front().Name) && nameCell.substr(nameCell.size()-4) == ".pdf" &&
-              folderCell.size() < row.displayParent.size() && folderCell.substr(folderCell.size()-6) == "latest",
-              "narrow Name and Parent folder cells retain both ends");
+        Check(folderCell.size() < row.displayParent.size() && folderCell.substr(folderCell.size()-6) == "latest",
+              "a narrow Parent folder cell retains the final folder");
+        if constexpr (classicHost) {
+            const auto& name = narrow.columns.front();
+            const auto& file = masked.files.front();
+            const auto& layout = static_cast<ListingData*>(masked.data)->layout;
+            Check(name.FixedWidth && name.Width > 0 && static_cast<int>(name.Width) < TextWidth(layout.dc, row.displayName),
+                  "a narrow classic Detailed Name cell is fixed below the width of the complete filename");
+            Check(name.ID == COLUMN_ID_NAME && name.SupportSorting && !name.GetText && narrow.columns.size() == 2 &&
+                  std::string_view(file.Name) == row.displayName && std::string_view(file.Ext) == "pdf",
+                  "classic Name retains native rendering, sorting and the full basename with Ext hidden");
+
+            SetVisibleMetadataColumns(ColumnParent | ColumnExtension);
+            TestView withExtension;
+            masked.data->SetupView(TRUE, &withExtension, nullptr, nullptr);
+            Check(withExtension.columns.at(1).ID == COLUMN_ID_EXTENSION && withExtension.columns[0].FixedWidth &&
+                  std::string_view(file.Name) == row.displayName && std::string_view(file.Ext) == "pdf",
+                  "the optional native Ext column receives the original extension while Name is constrained");
+            SetVisibleMetadataColumns(ColumnParent);
+        } else {
+            const auto& layout = static_cast<ListingData*>(masked.data)->layout;
+            Check(static_cast<int>(narrow.columns[0].Width) + layout.parent + MulDiv(10, layout.dpi, 96) <=
+                      layout.viewport - MulDiv(12, layout.dpi, 96),
+                  "automatic Name and Parent folder widths leave a scaled margin at the panel edge");
+            auto nameCell = narrow.Cell(0, masked.files.front());
+            Check(nameCell.size() < strlen(masked.files.front().Name) && nameCell.substr(nameCell.size()-4) == ".pdf",
+                  "a narrow Name cell retains the extension");
+        }
         SetWindowPos(layoutWindow, nullptr, 0, 0, 1800, 20, SWP_NOACTIVATE | SWP_NOZORDER);
         Check(ResultLayoutResized(masked.data), "resizing schedules a new layout");
         TestView compactView;
         compactView.listing = masked.data;
         masked.data->SetupView(TRUE, &compactView, nullptr, nullptr);
-        Check(compactView.Cell(0, masked.files.front()) == masked.files.front().Name &&
-              compactView.Cell(1, masked.files.front()) == row.displayParent,
-              "wide cells show the complete name and path");
-        compactView.columns[0].CustomData |= sortKeyFlag;
-        Check(compactView.Cell(0, masked.files.front()) == DisplayText(boundary, 255), "Name header sorts on the full text");
+        Check(compactView.Cell(1, masked.files.front()) == row.displayParent, "a wide cell shows the complete parent path");
+        if constexpr (classicHost) {
+            const auto& wideName = compactView.columns.front();
+            Check(!wideName.FixedWidth && wideName.Width == 0 && wideName.ID == COLUMN_ID_NAME &&
+                  std::string_view(masked.files.front().Name) == row.displayName,
+                  "widening the classic Detailed panel restores automatic Name sizing for the complete filename");
+
+            SetWindowPos(layoutWindow, nullptr, 0, 0, 320, 20, SWP_NOACTIVATE | SWP_NOZORDER);
+            TestView fixed;
+            fixed.columns.front().Width = 113;
+            fixed.columns.front().FixedWidth = TRUE;
+            masked.data->SetupView(TRUE, &fixed, nullptr, nullptr);
+            Check(fixed.columns.front().FixedWidth && fixed.columns.front().Width == 113,
+                  "the classic layout respects an existing fixed Name width");
+
+            for (DWORD mode : {VIEW_MODE_BRIEF, VIEW_MODE_ICONS, VIEW_MODE_THUMBNAILS, VIEW_MODE_TILES}) {
+                TestView other(mode);
+                other.columns.front().Width = 113;
+                masked.data->SetupView(TRUE, &other, nullptr, nullptr);
+                const auto& name = other.columns.front();
+                Check(name.ID == COLUMN_ID_NAME && !name.GetText && !name.FixedWidth && name.Width == 113,
+                      "a non-Detailed classic view retains the host's native Name and width");
+            }
+
+            shortenResultLabels = false;
+            TestView automatic;
+            automatic.columns.front().Width = 113;
+            masked.data->SetupView(TRUE, &automatic, nullptr, nullptr);
+            const auto& automaticName = automatic.columns.front();
+            Check(automaticName.ID == COLUMN_ID_NAME && !automaticName.GetText &&
+                  !automaticName.FixedWidth && automaticName.Width == 113,
+                  "disabling shortening preserves the native Detailed Name and its automatic width policy");
+        } else {
+            Check(compactView.Cell(0, masked.files.front()) == masked.files.front().Name, "a wide cell shows the complete name");
+            compactView.columns[0].CustomData |= sortKeyFlag;
+            Check(compactView.Cell(0, masked.files.front()) == DisplayText(boundary, 255), "Name header sorts on the full text");
+        }
         DestroyWindow(layoutWindow);
         layoutWindow = nullptr;
         SetVisibleMetadataColumns(defaultMetadataColumns);
         shortenResultLabels = false;
+        CheckChangeDriveItem();
         RunChecks();
         CheckMetadata();
         CheckAvailabilityTransitions();

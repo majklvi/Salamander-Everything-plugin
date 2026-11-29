@@ -6,6 +6,7 @@
 
 #include <wrl/client.h>
 #include <shobjidl.h>
+#include <cstring>
 #include <filesystem>
 #include <shellapi.h>
 #include <vector>
@@ -15,7 +16,7 @@ namespace fs = std::filesystem;
 
 void Report(const std::wstring& reason, const std::wstring& path, DWORD error = 0)
 {
-    std::wstring text = reason + L"\n\n" + path;
+    std::wstring text = reason.empty() ? path : reason + L"\n\n" + path;
     wchar_t description[512]{};
     if (error && FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
                                 nullptr, error, 0, description, ARRAYSIZE(description), nullptr))
@@ -61,24 +62,68 @@ bool ResolveTarget(const SearchHit& hit, fs::path& target)
     return true;
 }
 
-bool OpenDiskFolder(int panel, const fs::path& directory)
+#ifdef EVERYTHING_SEARCH_CLASSIC_HOST
+bool EncodeClassicPath(const fs::path& path, char (&name)[MAX_PATH])
+{
+    // The stock SDK uses a MAX_PATH buffer and the active Windows code page.
+    // A best-fit or replacement character could select a different disk item.
+    if (!WideCharToMultiByte(CP_ACP, 0, path.c_str(), -1, name, MAX_PATH, nullptr, nullptr)) {
+        const DWORD error = GetLastError();
+        Report({}, path.native(), error == ERROR_INSUFFICIENT_BUFFER ? ERROR_FILENAME_EXCED_RANGE : error);
+        return false;
+    }
+    wchar_t decoded[MAX_PATH];
+    if (!MultiByteToWideChar(CP_ACP, 0, name, -1, decoded, MAX_PATH) || path.native() != decoded) {
+        Report({}, path.native(), ERROR_NO_UNICODE_TRANSLATION);
+        return false;
+    }
+    return true;
+}
+
+void OpenDiskFolder(int panel, const fs::path& directory, const fs::path& focus = {})
+{
+    char folder[MAX_PATH], name[MAX_PATH];
+    if (!EncodeClassicPath(directory, folder)) return;
+    if (!focus.empty() && !EncodeClassicPath(focus.filename(), name)) return;
+    if (!gGeneral->ChangePanelPathToDisk(panel, folder, nullptr, -1, focus.empty() ? nullptr : name) ||
+        focus.empty()) return;
+
+    // The host matches its suggested focus case-insensitively. Prefer the
+    // actual indexed spelling when a case-sensitive directory has both names.
+    const CFileData* focused = gGeneral->GetPanelFocusedItem(panel, nullptr);
+    if (focused && std::strcmp(focused->Name, name) == 0) return;
+    int index = 0;
+    while (const CFileData* row = gGeneral->GetPanelItem(panel, &index, nullptr)) {
+        if (std::strcmp(row->Name, name) == 0) {
+            gGeneral->SetPanelFocusedItem(panel, row, FALSE);
+            return;
+        }
+    }
+    if (!focused || gGeneral->StrICmp(focused->Name, name) != 0)
+        Report(UiWide("The item is not visible in the open disk panel."), focus.native());
+}
+#else
+bool FocusDiskTarget(int panel, const fs::path& target);
+
+void OpenDiskFolder(int panel, const fs::path& directory, const fs::path& focus = {})
 {
     // Samandarin 0.16's own ChangePathToDiskW passes UTF-8 to this entry point.
     const int size = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, directory.c_str(), -1,
                                          nullptr, 0, nullptr, nullptr);
     if (!size) {
         Report(UiWide("Samandarin could not represent the folder path."), directory.native(), GetLastError());
-        return false;
+        return;
     }
     if (size > 32767) {
         Report(UiWide("This folder exceeds Samandarin's disk navigation limit."), directory.native());
-        return false;
+        return;
     }
     std::string utf8(size, '\0');
     if (!WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, directory.c_str(), -1,
                              utf8.data(), size, nullptr, nullptr))
-        return false;
-    return gGeneral->ChangePanelPathToDisk(panel, utf8.c_str()) != FALSE;
+        return;
+    if (gGeneral->ChangePanelPathToDisk(panel, utf8.c_str()) && !focus.empty() && !FocusDiskTarget(panel, focus))
+        Report(UiWide("The item is not visible in the open disk panel."), focus.native());
 }
 
 bool FocusDiskTarget(int panel, const fs::path& target)
@@ -101,6 +146,7 @@ bool FocusDiskTarget(int panel, const fs::path& target)
     }
     return false;
 }
+#endif
 }
 
 void OpenResult(int panel, const SearchHit& hit)
@@ -139,8 +185,7 @@ void RevealResult(int panel, const SearchHit& hit)
         return;
     }
     gGeneral->SetUserWorkedOnPanelPath(panel);
-    if (OpenDiskFolder(panel, parent) && !FocusDiskTarget(panel, target))
-        Report(UiWide("The item is not visible in the open disk panel."), target.native());
+    OpenDiskFolder(panel, parent, target);
 }
 using Microsoft::WRL::ComPtr;
 
@@ -148,9 +193,15 @@ void ViewResult(HWND parent, CSalamanderForViewFileOnFSAbstract* viewer, const S
 {
     fs::path path;
     if (hit.directory || !ResolveTarget(hit, path)) return;
+#ifdef EVERYTHING_SEARCH_CLASSIC_HOST
+    char name[MAX_PATH];
+    if (!EncodeClassicPath(path, name)) return;
+    const BOOL opened = viewer && viewer->OpenViewer(parent, name, nullptr, nullptr);
+#else
     const auto name = path.u8string();
     const BOOL opened = viewer ? viewer->OpenViewer(parent, name.c_str(), nullptr, nullptr)
                                : gGeneral->OpenFileInConfiguredViewer(parent, name.c_str());
+#endif
     if (!opened)
         Report(UiWide("Could not open the file in the configured viewer."), path.native());
 }
@@ -291,10 +342,16 @@ bool OperateOnResults(HWND parent, ResultOperation action, const std::vector<Sea
     if (SUCCEEDED(hr)) hr = op->SetOperationFlags(FOF_ALLOWUNDO | FOFX_EARLYFAILURE | FOF_WANTNUKEWARNING);
     if (SUCCEEDED(hr) && action == ResultOperation::Delete) hr = op->DeleteItems(items.Get());
     if (SUCCEEDED(hr) && action != ResultOperation::Delete) {
+#ifdef EVERYTHING_SEARCH_CLASSIC_HOST
+        // Stock Salamander returns ACP, even when these bytes are also valid UTF-8.
+        const UINT cp = CP_ACP;
+        const int n = MultiByteToWideChar(cp, MB_ERR_INVALID_CHARS, destination, -1, nullptr, 0);
+#else
         // Samandarin uses UTF-8 for disk paths and accepts legacy ACP input.
         UINT cp = CP_UTF8;
         int n = MultiByteToWideChar(cp, MB_ERR_INVALID_CHARS, destination, -1, nullptr, 0);
         if (!n) { cp = CP_ACP; n = MultiByteToWideChar(cp, 0, destination, -1, nullptr, 0); }
+#endif
         std::wstring path(n, L'\0');
         ComPtr<IShellItem> target;
         if (!n || !MultiByteToWideChar(cp, 0, destination, -1, path.data(), n)) hr = E_INVALIDARG;

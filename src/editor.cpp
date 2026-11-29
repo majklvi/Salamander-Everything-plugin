@@ -16,7 +16,7 @@
 #include <utility>
 
 namespace {
-// Private window classes from Open Samandarin 0.16. Only bind a visible list
+// Private panel classes shared by the classic hosts and Samandarin. Only bind a visible list
 // when its physical side and the SDK's active results filesystem agree.
 constexpr wchar_t mainClass[] = L"SalamanderMainWindowVer25";
 constexpr wchar_t rightFrameClass[] = L"SalamanderDetachedPanelWindow";
@@ -79,6 +79,7 @@ RECT InParent(HWND window, HWND parent)
     return r;
 }
 
+#if !defined(EVERYTHING_SEARCH_CLASSIC_HOST)
 bool DisplayedTab(int side, CSalamanderPanelTabInfo& info)
 {
     const int count = gGeneral->GetPanelTabCount(side);
@@ -91,6 +92,7 @@ bool DisplayedTab(int side, CSalamanderPanelTabInfo& info)
     }
     return false;
 }
+#endif
 
 HWND ListOnSide(HWND frame, int side)
 {
@@ -98,7 +100,11 @@ HWND ListOnSide(HWND frame, int side)
     // active panel. A torn tab is removed from its original side's SDK array.
     // In that case its live FS identity and its single-list frame identify it.
     const bool main = HasClass(frame, mainClass);
+#if defined(EVERYTHING_SEARCH_CLASSIC_HOST)
+    if (!main) return nullptr;
+#else
     if (!main && !HasClass(frame, rightFrameClass) && !HasClass(frame, tornFrameClass)) return nullptr;
+#endif
     HWND lists[2]{};
     int count = 0;
     for (HWND panel = GetWindow(frame, GW_CHILD); panel; panel = GetWindow(panel, GW_HWNDNEXT)) {
@@ -124,9 +130,15 @@ HWND ListOnSide(HWND frame, int side)
             return lists[side == PANEL_LEFT ? 0 : 1];
     }
     if (count == 1) {
+#if defined(EVERYTHING_SEARCH_CLASSIC_HOST)
+        // The sole visible classic panel remains the source while its popup
+        // owns keyboard focus.
+        if (side == gGeneral->GetSourcePanel())
+#else
         CSalamanderPanelTabInfo right{};
         if ((side == PANEL_LEFT && DisplayedTab(PANEL_RIGHT, right) && (right.Flags & PANEL_TAB_FLAG_DETACHED)) ||
             lists[0] == GetFocus())
+#endif
             return lists[0];
     }
     return nullptr;
@@ -138,6 +150,7 @@ HWND SourceList(HWND frame, CPluginFSInterfaceAbstract* fs)
     if (GetWindowThreadProcessId(frame, nullptr) != GetCurrentThreadId() ||
         !gGeneral->GetPanelWithPluginFS(fs, side) || side != gGeneral->GetSourcePanel())
         return nullptr;
+#if !defined(EVERYTHING_SEARCH_CLASSIC_HOST)
     const bool main = HasClass(frame, mainClass);
     const bool rightFrame = HasClass(frame, rightFrameClass);
     const bool torn = HasClass(frame, tornFrameClass);
@@ -152,6 +165,7 @@ HWND SourceList(HWND frame, CPluginFSInterfaceAbstract* fs)
         if (!sourceOnSide || rightFrame != detachedSide || (rightFrame && side != PANEL_RIGHT))
             return nullptr;
     }
+#endif
 
     return ListOnSide(frame, side);
 }
@@ -414,7 +428,9 @@ void Sync()
         ApplyNativeOrder(frame, PANEL_RIGHT);
     }
     CPluginFSInterfaceAbstract* fs = gGeneral->GetPanelPluginFS(PANEL_SOURCE);
+#if !defined(EVERYTHING_SEARCH_CLASSIC_HOST)
     if (IsResultsFS(fs)) ApplyRankedOrder(frame, fs);
+#endif
     RestoreResultSelection();
     HWND sourceList = IsResultsFS(fs) ? SourceList(frame, fs) : nullptr;
     const bool focusRequested = fs && focusRequest == fs;
@@ -461,10 +477,12 @@ void Sync()
     if (HasClass(frame, mainClass)) {
         for (int side : {PANEL_LEFT, PANEL_RIGHT}) {
             auto* owner = gGeneral->GetPanelPluginFS(side);
+            if (owner == fs || !IsResultsFS(owner)) continue;
+#if !defined(EVERYTHING_SEARCH_CLASSIC_HOST)
             CSalamanderPanelTabInfo tab{};
-            if (owner != fs && IsResultsFS(owner) && DisplayedTab(side, tab) &&
-                !(tab.Flags & PANEL_TAB_FLAG_DETACHED))
-                ensureStrip(ListOnSide(frame, side), owner);
+            if (!DisplayedTab(side, tab) || (tab.Flags & PANEL_TAB_FLAG_DETACHED)) continue;
+#endif
+            ensureStrip(ListOnSide(frame, side), owner);
         }
     }
     for (auto& b : bindings) UpdateStrip(b, focusRequested && b.fs == fs);
@@ -682,6 +700,10 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         Binding& binding = *it;
         if (msg == WM_MOUSEACTIVATE && gGeneral->GetPanelPluginFS(PANEL_SOURCE) != binding.fs) {
             int side;
+#if defined(EVERYTHING_SEARCH_CLASSIC_HOST)
+            if (gGeneral->GetPanelWithPluginFS(binding.fs, side) && side != gGeneral->GetSourcePanel())
+                gGeneral->ChangePanel();
+#else
             CSalamanderPanelTabInfo tab{};
             if (HasClass(binding.frame, tornFrameClass)) {
                 SetActiveWindow(binding.frame);
@@ -689,6 +711,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             } else if (gGeneral->GetPanelWithPluginFS(binding.fs, side) && DisplayedTab(side, tab)) {
                 gGeneral->ActivatePanelTab(tab.TabId, TRUE);
             }
+#endif
             return gGeneral->GetPanelPluginFS(PANEL_SOURCE) == binding.fs ? MA_ACTIVATE : MA_NOACTIVATEANDEAT;
         }
         if ((msg == WM_CTLCOLOREDIT || msg == WM_CTLCOLORSTATIC) && binding.dark &&

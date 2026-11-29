@@ -6,7 +6,7 @@
 
 namespace
 {
-// IDs in Open Samandarin 0.16's IDD_CHANGEFILTER resource.
+// IDD_CHANGEFILTER uses the same controls in both classic hosts and Samandarin.
 constexpr int off = 406, mask = 407, maskEdit = 409;
 constexpr int useEverything = 12001, filterList = 12002;
 struct Session {

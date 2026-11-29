@@ -213,6 +213,11 @@ int WINAPI PlaceholderIndex()
 // for a custom column carrying separateSortKey. Painting uses the base ID.
 constexpr DWORD separateSortKey = 0x20000000;
 constexpr DWORD sortKeyFlag = 0x80000000;
+#if defined(EVERYTHING_SEARCH_CLASSIC_HOST)
+constexpr bool hostSortsCustomColumns = false;
+#else
+constexpr bool hostSortsCustomColumns = true;
+#endif
 constexpr DWORD rankColumn = 99;
 constexpr DWORD compactNameColumn = 100;
 constexpr DWORD compactStemColumn = 101;
@@ -308,9 +313,10 @@ void InsertResultColumn(CSalamanderViewAbstract* view, BOOL left, DWORD id, cons
     if (id) _snprintf_s(column.Description, _TRUNCATE, "%s (Everything)", title);
     else strncpy_s(column.Description, UiText("Indexed folder containing the result"), _TRUNCATE);
     column.GetText = ColumnText;
-    column.CustomData = separateSortKey | id;
+    column.CustomData = hostSortsCustomColumns ? separateSortKey | id : id;
     column.LeftAlignment = !numeric;
-    column.SupportSorting = TRUE;
+    // Classic Salamander interprets a click on any custom column as a Name sort.
+    column.SupportSorting = hostSortsCustomColumns;
     column.FixedWidth = width.fixed;
     column.Width = width.width;
     view->InsertColumn(index < 0 ? view->GetColumnsCount() : index, &column);
@@ -337,7 +343,7 @@ public:
         view->GetTransferVariables(transferFile, transferIsDir, transferBuffer, transferLength, rowData, transferListing, transferColumn);
         view->SetPluginSimpleIconCallback(PlaceholderIndex);
         const bool detailed = view->GetViewMode() == VIEW_MODE_DETAILED;
-        if (shortenResultLabels) {
+        if (hostSortsCustomColumns && shortenResultLabels) {
             // Samandarin 0.16 supports a display callback on column zero in Brief and
             // Detailed views. Its bundled Salamatrix FS installs it the same way.
             if (auto* name = const_cast<CColumn*>(view->GetColumn(0))) {
@@ -369,7 +375,7 @@ public:
             int position = -1;
             // The host has 32 custom sort commands per panel. Keep even a
             // late property addressable when it becomes the selected order.
-            if (page->sort == property.order || page->sort == property.order + 1) {
+            if (hostSortsCustomColumns && (page->sort == property.order || page->sort == property.order + 1)) {
                 int sortable = 0;
                 for (int i = 0; i < view->GetColumnsCount(); ++i) {
                     const auto* col = view->GetColumn(i);
@@ -384,7 +390,7 @@ public:
         bool hasCustom = false;
         for (int i = 1; i < view->GetColumnsCount(); ++i)
             hasCustom |= view->GetColumn(i)->ID == COLUMN_ID_CUSTOM;
-        if (filteredRanks && !hasCustom)
+        if (filteredRanks && (!hasCustom || !hostSortsCustomColumns))
             InsertResultColumn(view, left, rankColumn, UiText("Rank"), true);
         for (int i = 0; i < view->GetColumnsCount(); ++i) {
             const auto* col = view->GetColumn(i);
@@ -429,9 +435,15 @@ public:
         int nameWidth = TextWidth(layout.dc, name->Name) + namePad;
         int parentWidth = parent ? TextWidth(layout.dc, parent->Name) + pad : 0;
         for (const auto& row : page->rows) {
-            nameWidth = (std::max)(nameWidth, TextWidth(layout.dc, row.displayName) + namePad);
+            std::string_view label = row.displayName;
+            if (!hostSortsCustomColumns && !row.hit.directory && (VisibleMetadataColumns() & ColumnExtension)) {
+                const auto dot = label.rfind('.');
+                if (dot != label.npos && dot != 0 && dot + 1 < label.size()) label = label.substr(0, dot);
+            }
+            nameWidth = (std::max)(nameWidth, TextWidth(layout.dc, label) + namePad);
             if (parent) parentWidth = (std::max)(parentWidth, TextWidth(layout.dc, row.displayParent) + pad);
         }
+        const int naturalNameWidth = nameWidth;
         const int minimum = MulDiv(84, dpi, 96);
         available = (std::max)(available, minimum * (parent ? 2 : 1));
         const auto savedName = columnWidths[left != FALSE].find(compactNameColumn);
@@ -452,9 +464,11 @@ public:
         if (parent && !fixedParent) parentWidth = (std::max)(minimum, parentWidth);
         layout.name = (std::max)(1, nameWidth - namePad);
         layout.parent = (std::max)(1, parentWidth - pad);
-        // The 0.16 host measures custom column zero without its file icon.
-        // Supply the calculated cell width so the retained suffix fits as well.
-        if (view->GetViewMode() == VIEW_MODE_DETAILED && !fixedName) {
+        // Samandarin measures custom column zero without its icon. Classic
+        // Name uses the host's native trailing ellipsis when a width is imposed.
+        // Leave its template elastic whenever the complete names already fit.
+        if (view->GetViewMode() == VIEW_MODE_DETAILED && !fixedName &&
+            (hostSortsCustomColumns || nameWidth < naturalNameWidth)) {
             name->Width = static_cast<WORD>((std::clamp)(nameWidth, namePad + 12, 65535));
             name->FixedWidth = TRUE;
         }
