@@ -8,6 +8,7 @@
 #include "filter_dialog.h"
 #include "spl_gui.h"
 
+#include <htmlhelp.h>
 #include <uxtheme.h>
 #include <algorithm>
 #include <cwchar>
@@ -545,6 +546,29 @@ void PaintDarkSearchCue(HWND edit, HDC dc)
     RestoreDC(dc, saved);
 }
 
+void OpenSearchFieldHelp(HWND owner)
+{
+    // The host SDK opens salamand.chm before a plugin CHM. Our manual has
+    // its own viewer window, so open its context directly from the install.
+    std::wstring path(32768, L'\0');
+    const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+    DWORD error = ERROR_INSUFFICIENT_BUFFER;
+    if (length && length < path.size()) {
+        path.resize(length);
+        path.resize(path.find_last_of(L'\\') + 1);
+        path += L"help\\english\\EverythingSearch.chm";
+        if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
+            error = GetLastError();
+        else if (HtmlHelpW(owner, path.c_str(), HH_HELP_CONTEXT, IDH_SEARCH))
+            return;
+        else
+            error = ERROR_OPEN_FAILED;
+    } else if (!length) {
+        error = GetLastError();
+    }
+    MessageBoxA(owner, gGeneral->GetErrorText(error), "EverythingSearch.chm", MB_OK | MB_ICONERROR);
+}
+
 LRESULT CALLBACK EditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, bool& forward, DWORD_PTR)
 {
     auto it = std::find_if(bindings.begin(), bindings.end(),
@@ -569,8 +593,8 @@ LRESULT CALLBACK EditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, bool& forwa
         return 0;
     }
     if (msg == WM_HELP) {
-        gGeneral->OpenHtmlHelp(hwnd, HHCDisplayContext, IDH_SEARCH, FALSE);
-        return 0;
+        OpenSearchFieldHelp(hwnd);
+        return TRUE;
     }
     if (msg == WM_KILLFOCUS) binding.enterWhenListed = false;
     if (msg == WM_IME_STARTCOMPOSITION) binding.composing = true;

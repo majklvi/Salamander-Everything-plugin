@@ -281,3 +281,7 @@ The native Advanced Find dialog (`IDD_FINDADVANCED`) uses **Reset, OK, Cancel, H
 ### Result limit hint paragraphs
 
 In Samandarin 0.17 x64, the English, Czech and Slovak Settings dialogs displayed three paragraphs when the hint beside the result limit was clicked. Each popup showed two lines about the default of 200, two about the tested limit of 5,000 and three about unlimited searches, with a blank line between paragraphs. The English text and line breaks matched the original tooltip.
+
+### F1 in the search field
+
+Samandarin's SDK opens the host manual before opening a plugin CHM to reuse the viewer window. Everything Search has its own viewer window, so the search field now opens its English context directly with HtmlHelpW. Tested with both CHMs installed and no help windows initially open in each test instance. Pressing F1 with the Czech query field focused in 0.16 x64 and the Slovak query field focused in 0.17 x64 opened exactly one Everything Search Help window per instance. Both displayed the English Getting started topic from help/english/EverythingSearch.chm (search.htm).

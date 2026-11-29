@@ -45,7 +45,7 @@ target_compile_definitions(EverythingSearch PRIVATE UNICODE _UNICODE NOMINMAX WI
 target_compile_options(EverythingSearch PRIVATE /W4 /utf-8)
 target_include_directories(EverythingSearch SYSTEM PRIVATE "${SAMANDARIN_SDK_DIR}"
     third_party/everything-sdk-v2/include third_party/everything-sdk-v2/ipc)
-target_link_libraries(EverythingSearch PRIVATE EverythingSdkV2 EverythingSdkV3 comctl32 user32 gdi32 shell32 ole32 uuid dwmapi uxtheme version advapi32)
+target_link_libraries(EverythingSearch PRIVATE EverythingSdkV2 EverythingSdkV3 comctl32 user32 gdi32 shell32 ole32 uuid dwmapi uxtheme version advapi32 htmlhelp)
 set_target_properties(EverythingSearch PROPERTIES
     PREFIX "" SUFFIX ".spl"
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
