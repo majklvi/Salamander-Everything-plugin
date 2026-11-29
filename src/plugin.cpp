@@ -124,6 +124,7 @@ public:
                           MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
         host->AddMenuItem(-1, UiText("Open &containing folder"), 0, openContainingFolder, TRUE,
                           MENU_EVENT_THIS_PLUGIN_FS, MENU_EVENT_THIS_PLUGIN_FS, MENU_SKILLLEVEL_ALL);
+        host->AddMenuItem(-1, nullptr, 0, 0, FALSE, 0, 0, MENU_SKILLLEVEL_ALL);
         host->AddMenuItem(-1, UiText("&Settings..."), 0, settingsCommand, FALSE,
                           MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
         host->AddMenuItem(-1, UiText("&Help"), 0, helpCommand, FALSE,

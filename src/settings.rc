@@ -1,7 +1,7 @@
 #include <windows.h>
 #include "settings_resource.h"
 
-IDD_SEARCH_SETTINGS DIALOGEX 0, 0, 233, 251
+IDD_SEARCH_SETTINGS DIALOGEX 0, 0, 233, 267
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Everything Search Settings"
 FONT 8, "MS Shell Dlg"
@@ -21,27 +21,26 @@ BEGIN
     AUTOCHECKBOX    "Date r&un", IDC_DATE_RUN, 112, 55, 110, 10
     AUTOCHECKBOX    "Date recentl&y changed", IDC_RECENTLY_CHANGED, 112, 66, 110, 10
     AUTOCHECKBOX    "File &list", IDC_FILE_LIST, 112, 77, 110, 10
-    LTEXT           "Search results", -1, 8, 101, 52, 8, WS_GROUP
-    CONTROL         "", IDC_SEARCH_RULE, "Static", SS_ETCHEDHORZ | WS_GROUP, 62, 105, 164, 1
-    LTEXT           "Current search &order", IDC_ORDER_LABEL, 8, 115, 77, 12
-    COMBOBOX        IDC_ORDER, 86, 112, 140, 165, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    AUTOCHECKBOX    "&Descending", IDC_DESCENDING, 86, 127, 128, 10
-    LTEXT           "Maximum res&ults", -1, 8, 143, 77, 10
-    EDITTEXT        IDC_RESULT_LIMIT, 86, 140, 46, 14, ES_NUMBER | ES_AUTOHSCROLL
-    PUSHBUTTON      "Default", IDC_DEFAULT_LIMIT, 135, 140, 32, 14
-    LTEXT           "0 = unlimited", -1, 170, 143, 42, 10
-    RTEXT           "hints", IDC_LIMIT_HINT, 213, 143, 15, 8, WS_TABSTOP
-    AUTOCHECKBOX    "Shorten long names and parent folders", IDC_SHORTEN_LABELS, 15, 156, 211, 10
-    LTEXT           "Availability", -1, 8, 170, 44, 8, WS_GROUP
-    CONTROL         "", IDC_AVAILABILITY_RULE, "Static", SS_ETCHEDHORZ | WS_GROUP, 54, 174, 172, 1
-    AUTOCHECKBOX    "Check availability and mark unavailable items", IDC_CHECK_AVAILABILITY, 15, 181, 211, 10
-    AUTOCHECKBOX    "Hide unavailable items from results", IDC_HIDE_UNAVAILABLE, 23, 192, 203, 10
-    LTEXT           "Network retry delay (seconds)", -1, 15, 207, 113, 10
-    EDITTEXT        IDC_NETWORK_RETRY, 132, 204, 37, 14, ES_NUMBER | ES_AUTOHSCROLL
-    PUSHBUTTON      "Ad&vanced...", IDC_ADVANCED, 8, 231, 50, 14
-    PUSHBUTTON      "&Help", IDHELP, 64, 231, 50, 14
-    DEFPUSHBUTTON   "OK", IDOK, 120, 231, 50, 14
-    PUSHBUTTON      "Cancel", IDCANCEL, 176, 231, 50, 14
+    PUSHBUTTON      "Ad&vanced...", IDC_ADVANCED, 15, 100, 65, 14
+    LTEXT           "Search results", -1, 8, 117, 52, 8, WS_GROUP
+    CONTROL         "", IDC_SEARCH_RULE, "Static", SS_ETCHEDHORZ | WS_GROUP, 62, 121, 164, 1
+    LTEXT           "Current search &order", IDC_ORDER_LABEL, 8, 131, 77, 12
+    COMBOBOX        IDC_ORDER, 86, 128, 140, 165, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    AUTOCHECKBOX    "&Descending", IDC_DESCENDING, 86, 143, 128, 10
+    LTEXT           "Maximum res&ults", -1, 8, 159, 77, 10
+    EDITTEXT        IDC_RESULT_LIMIT, 86, 156, 46, 14, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT           "hints", IDC_LIMIT_HINT, 137, 159, 88, 8, WS_TABSTOP
+    AUTOCHECKBOX    "Shorten long names and parent folders", IDC_SHORTEN_LABELS, 15, 172, 211, 10
+    LTEXT           "Availability", -1, 8, 186, 44, 8, WS_GROUP
+    CONTROL         "", IDC_AVAILABILITY_RULE, "Static", SS_ETCHEDHORZ | WS_GROUP, 54, 190, 172, 1
+    AUTOCHECKBOX    "Check availability and mark unavailable items", IDC_CHECK_AVAILABILITY, 15, 197, 211, 10
+    AUTOCHECKBOX    "Hide unavailable items from results", IDC_HIDE_UNAVAILABLE, 23, 208, 203, 10
+    LTEXT           "Network retry delay (seconds)", -1, 15, 223, 113, 10
+    EDITTEXT        IDC_NETWORK_RETRY, 132, 220, 37, 14, ES_NUMBER | ES_AUTOHSCROLL
+    PUSHBUTTON      "Defaults", IDC_DEFAULTS, 8, 247, 50, 14
+    DEFPUSHBUTTON   "OK", IDOK, 64, 247, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 120, 247, 50, 14
+    PUSHBUTTON      "&Help", IDHELP, 176, 247, 50, 14
 END
 
 IDD_ADVANCED DIALOGEX 0, 0, 249, 213

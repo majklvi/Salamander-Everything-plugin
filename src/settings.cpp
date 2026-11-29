@@ -271,7 +271,19 @@ INT_PTR CALLBACK SettingsProc(HWND dialog, UINT msg, WPARAM wp, LPARAM lp)
                      IsDlgButtonChecked(dialog, IDC_CHECK_AVAILABILITY) == BST_CHECKED);
         return TRUE;
     }
-    if (msg == WM_COMMAND && LOWORD(wp) == IDC_DEFAULT_LIMIT) {
+    if (msg == WM_COMMAND && LOWORD(wp) == IDC_DEFAULTS) {
+        SendDlgItemMessageW(dialog, IDC_SOURCE, CB_SETCURSEL, static_cast<unsigned>(Source::Automatic), 0);
+        for (const auto& check : checks)
+            CheckDlgButton(dialog, check.control, defaultMetadataColumns & check.flag ? BST_CHECKED : BST_UNCHECKED);
+        state->selected.clear();
+        state->sort = state->fs ? EVERYTHING_SORT_NAME_ASCENDING : 0;
+        CheckDlgButton(dialog, IDC_DESCENDING, BST_UNCHECKED);
+        SourceChanged(dialog, *state);
+        CheckDlgButton(dialog, IDC_SHORTEN_LABELS, defaultShortenResultLabels ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(dialog, IDC_CHECK_AVAILABILITY, BST_CHECKED);
+        CheckDlgButton(dialog, IDC_HIDE_UNAVAILABLE, BST_UNCHECKED);
+        EnableWindow(GetDlgItem(dialog, IDC_HIDE_UNAVAILABLE), TRUE);
+        SetDlgItemInt(dialog, IDC_NETWORK_RETRY, defaultNetworkRetrySeconds, FALSE);
         SetDlgItemInt(dialog, IDC_RESULT_LIMIT, defaultResultLimit, FALSE);
         return TRUE;
     }
