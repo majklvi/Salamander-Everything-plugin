@@ -38,7 +38,7 @@ add_library(SubclassDispatch OBJECT src/subclass_dispatch.asm)
 
 add_library(EverythingSearch MODULE $<TARGET_OBJECTS:SubclassDispatch> src/availability.cpp src/modern_search.cpp src/plugin.cpp src/filesystem.cpp src/editor.cpp
     src/prerequisite.cpp src/actions.cpp src/result_listing.cpp src/header_order.cpp
-    src/filter_catalog.cpp src/filter_dialog.cpp src/settings.cpp src/settings.rc src/search.cpp src/sdk-notice.rc src/plugin.def)
+    src/filter_catalog.cpp src/filter_dialog.cpp src/settings.cpp src/icons.rc src/search.cpp src/sdk-notice.rc src/plugin.def)
 target_compile_features(EverythingSearch PRIVATE cxx_std_17)
 target_compile_definitions(EverythingSearch PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN
     EVERYTHING_SEARCH_VERSION="${PROJECT_VERSION}")
@@ -49,6 +49,8 @@ target_link_libraries(EverythingSearch PRIVATE EverythingSdkV2 EverythingSdkV3 c
 set_target_properties(EverythingSearch PROPERTIES
     PREFIX "" SUFFIX ".spl"
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+include(cmake/Languages.cmake)
 
 find_program(HHC_EXECUTABLE NAMES hhc HINTS "C:/Program Files (x86)/HTML Help Workshop")
 set(CHMCMD_EXECUTABLE "" CACHE FILEPATH "Alternative chmcmd compiler with archive-relative context URLs")

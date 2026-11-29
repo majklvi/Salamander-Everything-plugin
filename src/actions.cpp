@@ -1,3 +1,4 @@
+#include "localization.h"
 #include "plugin.h"
 #include "actions.h"
 #include "spl_gui.h"
@@ -43,18 +44,18 @@ bool ResolveTarget(const SearchHit& hit, fs::path& target)
         path += L'\\';
     target = path;
     if (!target.is_absolute() || path.compare(0, 4, L"\\\\.\\") == 0) {
-        Report(L"The index entry has no absolute disk path.", hit.path);
+        Report(UiWide("The index entry has no absolute disk path."), hit.path);
         return false;
     }
     if (target.has_relative_path() && !target.has_filename())
         target = target.parent_path();
     const DWORD attributes = GetFileAttributesW(Extended(target.native()).c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES) {
-        Report(L"The indexed item is unavailable.", hit.path, GetLastError());
+        Report(UiWide("The indexed item is unavailable."), hit.path, GetLastError());
         return false;
     }
     if (((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0) != hit.directory) {
-        Report(L"The indexed item has changed type. Search again before opening it.", hit.path);
+        Report(UiWide("The indexed item has changed type. Search again before opening it."), hit.path);
         return false;
     }
     return true;
@@ -66,11 +67,11 @@ bool OpenDiskFolder(int panel, const fs::path& directory)
     const int size = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, directory.c_str(), -1,
                                          nullptr, 0, nullptr, nullptr);
     if (!size) {
-        Report(L"Samandarin could not represent the folder path.", directory.native(), GetLastError());
+        Report(UiWide("Samandarin could not represent the folder path."), directory.native(), GetLastError());
         return false;
     }
     if (size > 32767) {
-        Report(L"This folder exceeds Samandarin's disk navigation limit.", directory.native());
+        Report(UiWide("This folder exceeds Samandarin's disk navigation limit."), directory.native());
         return false;
     }
     std::string utf8(size, '\0');
@@ -119,7 +120,7 @@ void OpenResult(int panel, const SearchHit& hit)
     open.lpFile = target.c_str();
     open.nShow = SW_SHOWNORMAL;
     if (!ShellExecuteExW(&open))
-        Report(L"Windows could not open the indexed file.", target.native(), GetLastError());
+        Report(UiWide("Windows could not open the indexed file."), target.native(), GetLastError());
     else
         RecordOpenedFile(hit.path, hit.source);
 }
@@ -139,7 +140,7 @@ void RevealResult(int panel, const SearchHit& hit)
     }
     gGeneral->SetUserWorkedOnPanelPath(panel);
     if (OpenDiskFolder(panel, parent) && !FocusDiskTarget(panel, target))
-        Report(L"The item is not visible in the open disk panel.", target.native());
+        Report(UiWide("The item is not visible in the open disk panel."), target.native());
 }
 using Microsoft::WRL::ComPtr;
 
@@ -151,7 +152,7 @@ void ViewResult(HWND parent, CSalamanderForViewFileOnFSAbstract* viewer, const S
     const BOOL opened = viewer ? viewer->OpenViewer(parent, name.c_str(), nullptr, nullptr)
                                : gGeneral->OpenFileInConfiguredViewer(parent, name.c_str());
     if (!opened)
-        Report(L"Could not open the file in the configured viewer.", path.native());
+        Report(UiWide("Could not open the file in the configured viewer."), path.native());
 }
 
 void EditResult(HWND parent, const SearchHit& hit)
@@ -178,7 +179,7 @@ void EditResult(HWND parent, const SearchHit& hit)
             error = GetLastError();
         }
     }
-    Report(L"Could not edit the file.", path.native(), error);
+    Report(UiWide("Could not edit the file."), path.native(), error);
 }
 
 namespace {
@@ -309,7 +310,7 @@ bool OperateOnResults(HWND parent, ResultOperation action, const std::vector<Sea
         gGeneral->PostRefreshPanelPath(PANEL_TARGET);
     }
     if (FAILED(hr) && hr != E_ABORT && hr != HRESULT_FROM_WIN32(ERROR_CANCELLED))
-        Report(L"Windows could not complete the file operation.", L"", hr);
+        Report(UiWide("Windows could not complete the file operation."), L"", hr);
     return SUCCEEDED(hr) && !aborted;
 }
 
@@ -318,14 +319,14 @@ void ResultContextMenu(HWND parent, int x, int y, const std::vector<SearchHit>& 
     ComPtr<IShellItemArray> items;
     HRESULT hr = ShellSelection(hits, items);
     if (FAILED(hr)) {
-        if (hr != E_ABORT) Report(L"Could not prepare the file menu.", L"", hr);
+        if (hr != E_ABORT) Report(UiWide("Could not prepare the file menu."), L"", hr);
         return;
     }
     ShellResultsView view;
     ComPtr<IContextMenu> shell;
     hr = SelectionContextMenu(parent, items.Get(), view, shell);
     if (FAILED(hr)) {
-        Report(L"Could not load the Windows context menu for this selection.", L"", hr);
+        Report(UiWide("Could not load the Windows context menu for this selection."), L"", hr);
         return;
     }
     HMENU menu = CreatePopupMenu();
@@ -336,7 +337,7 @@ void ResultContextMenu(HWND parent, int x, int y, const std::vector<SearchHit>& 
     hr = shell->QueryContextMenu(menu, 0, firstVerb, 0x7fff, flags);
     if (FAILED(hr)) {
         DestroyMenu(menu);
-        Report(L"Windows could not populate the context menu.", L"", hr);
+        Report(UiWide("Windows could not populate the context menu."), L"", hr);
         return;
     }
     auto* popup = gGUI->CreateMenuPopup();
@@ -355,7 +356,7 @@ void ResultContextMenu(HWND parent, int x, int y, const std::vector<SearchHit>& 
         invoke.nShow = SW_SHOWNORMAL;
         hr = shell->InvokeCommand(&invoke);
         if (FAILED(hr) && hr != HRESULT_FROM_WIN32(ERROR_CANCELLED))
-            Report(L"Windows could not execute this menu command.", L"", hr);
+            Report(UiWide("Windows could not execute this menu command."), L"", hr);
         ScheduleFileOperationRefresh();
     }
     DestroyMenu(menu);

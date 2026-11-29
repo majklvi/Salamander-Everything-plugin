@@ -1,3 +1,4 @@
+#include "localization.h"
 #include "result_listing.h"
 #include "result_order.h"
 #include "settings_resource.h"
@@ -129,7 +130,7 @@ std::string DisplayDate(const std::optional<std::uint64_t>& ticks)
 
 std::string DisplayAttributes(std::uint32_t bits)
 {
-    if (!bits) return "None";
+    if (!bits) return UiText("None");
     constexpr struct { DWORD flag; const char* name; } attributes[] = {
         {FILE_ATTRIBUTE_READONLY, "Read-only"}, {FILE_ATTRIBUTE_HIDDEN, "Hidden"},
         {FILE_ATTRIBUTE_SYSTEM, "System"}, {FILE_ATTRIBUTE_DIRECTORY, "Directory"},
@@ -146,7 +147,7 @@ std::string DisplayAttributes(std::uint32_t bits)
     for (const auto& attribute : attributes) {
         if (bits & attribute.flag) {
             if (!text.empty()) text += ", ";
-            text += attribute.name;
+            text += UiText(attribute.name);
             bits &= ~attribute.flag;
         }
     }
@@ -304,8 +305,8 @@ void InsertResultColumn(CSalamanderViewAbstract* view, BOOL left, DWORD id, cons
     const auto& width = columnWidths[left != FALSE][id];
     CColumn column{};
     strncpy_s(column.Name, title, _TRUNCATE);
-    if (id) _snprintf_s(column.Description, _TRUNCATE, "%s from the Everything index", title);
-    else strcpy_s(column.Description, "Indexed folder containing the result");
+    if (id) _snprintf_s(column.Description, _TRUNCATE, "%s (Everything)", title);
+    else strncpy_s(column.Description, UiText("Indexed folder containing the result"), _TRUNCATE);
     column.GetText = ColumnText;
     column.CustomData = separateSortKey | id;
     column.LeftAlignment = !numeric;
@@ -357,8 +358,11 @@ public:
             if (!(visible & field.flag) || field.flag == ColumnExtension) continue;
             if (field.flag == ColumnSize || field.flag == ColumnModified)
                 view->InsertStandardColumn(view->GetColumnsCount(), field.flag == ColumnSize ? COLUMN_ID_SIZE : COLUMN_ID_DATE);
-            else
-                InsertResultColumn(view, left, field.flag == ColumnParent ? 0 : i + 1, field.title, field.flag == ColumnRunCount);
+            else {
+                const auto* wide = UiWide(field.title);
+                const auto title = *wide ? DisplayText(wide, sizeof(CColumn::Name) - 1) : std::string(field.title);
+                InsertResultColumn(view, left, field.flag == ColumnParent ? 0 : i + 1, title.c_str(), field.flag == ColumnRunCount);
+            }
         }
         if (page) for (const auto& property : page->properties) {
             const auto title = DisplayText(property.title, sizeof(CColumn::Name) - 1);
@@ -381,7 +385,7 @@ public:
         for (int i = 1; i < view->GetColumnsCount(); ++i)
             hasCustom |= view->GetColumn(i)->ID == COLUMN_ID_CUSTOM;
         if (filteredRanks && !hasCustom)
-            InsertResultColumn(view, left, rankColumn, "Rank", true);
+            InsertResultColumn(view, left, rankColumn, UiText("Rank"), true);
         for (int i = 0; i < view->GetColumnsCount(); ++i) {
             const auto* col = view->GetColumn(i);
             if (col->ID == COLUMN_ID_CUSTOM && col->SupportSorting)
@@ -484,29 +488,29 @@ public:
             int index = 0;
             while (gGeneral->GetPanelItem(panel, &index, nullptr)) ++shown;
         }
-        std::string order = "Name ascending";
-        if (page->sort == EVERYTHING_SORT_NAME_DESCENDING) order = "Name descending";
+        std::string order = UiText("Name ascending");
+        if (page->sort == EVERYTHING_SORT_NAME_DESCENDING) order = UiText("Name descending");
         for (const auto& column : metadataColumns) {
             if (page->sort == column.ascending || page->sort == column.descending) {
-                order = column.title;
-                order += page->sort == column.descending ? " descending" : " ascending";
+                order = UiText(column.title);
+                order += " ";
+                order += page->sort == column.descending ? UiText("Descending") : UiText("Ascending");
                 break;
             }
         }
         if (const auto* property = PropertyForOrder(page->sort)) {
             order = DisplayText(property->title, 160);
-            order += page->sort == property->order ? " ascending" : " descending";
+            order += " ";
+            order += page->sort == property->order ? UiText("Ascending") : UiText("Descending");
         }
-        if (page->sort == mostOpenedSort) order = "most opened first";
-        if (page->sort == leastOpenedSort) order = "least opened first";
-        if (hiddenMissing) order += " | " + std::to_string(hiddenMissing) + " unavailable hidden";
-        if (!filterLabel.empty()) order += " | Filter: " + filterLabel;
-        if (files || dirs)
-            sprintf_s(buffer, 1000, "%u of %u results | %d selected | Everything page by %s",
-                      shown, page->total, files + dirs, order.c_str());
-        else
-            sprintf_s(buffer, 1000, "%u of %u results | Everything page by %s",
-                      shown, page->total, order.c_str());
+        if (page->sort == mostOpenedSort) order = UiText("most opened first");
+        if (page->sort == leastOpenedSort) order = UiText("least opened first");
+        if (hiddenMissing) order += " | " + std::to_string(hiddenMissing) + " " + UiText("unavailable hidden");
+        if (!filterLabel.empty()) order += std::string(" | ") + UiText("Filter") + ": " + filterLabel;
+        auto summary = UiFormat("{1} of {2} results", {std::to_string(shown), std::to_string(page->total)});
+        if (files || dirs) summary += " | " + UiFormat("{1} selected", {std::to_string(files + dirs)});
+        summary += " | " + UiFormat("Everything page by {1}", {order});
+        strncpy_s(buffer, 1000, summary.c_str(), _TRUNCATE);
         return TRUE;
     }
     // PluginData points into the immutable page. Releasing this interface

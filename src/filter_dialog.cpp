@@ -1,3 +1,4 @@
+#include "localization.h"
 #include "filter_dialog.h"
 #include "filesystem.h"
 #include <algorithm>
@@ -91,7 +92,7 @@ HWND AddControl(HWND dlg, const wchar_t *cls, const wchar_t *caption, DWORD styl
 
 void ExtendDialog(HWND dlg, Session &state)
 {
-    HWND radio = AddControl(dlg, L"Button", L"Use &Everything Filter", BS_AUTORADIOBUTTON, useEverything,
+    HWND radio = AddControl(dlg, L"Button", UiWide("Use &Everything Filter"), BS_AUTORADIOBUTTON, useEverything,
                             Units(dlg, 16, 57, 172, 12));
     HWND combo =
         AddControl(dlg, L"ComboBox", L"", CBS_DROPDOWNLIST | WS_VSCROLL, filterList, Units(dlg, 25, 71, 201, 125));
@@ -129,7 +130,7 @@ void ExtendDialog(HWND dlg, Session &state)
     }
     int selected = -1;
     for (const auto &f : state.filters) {
-        auto preview = f.expression.empty() ? std::wstring(L"all items") : f.expression;
+        auto preview = f.expression.empty() ? std::wstring(UiWide("all items")) : f.expression;
         std::replace_if(
             preview.begin(), preview.end(), [](wchar_t c) { return c == L'\n' || c == L'\r' || c == L'\t'; },
             L' ');

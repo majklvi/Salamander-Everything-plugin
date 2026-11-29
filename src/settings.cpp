@@ -1,3 +1,4 @@
+#include "localization.h"
 #include "plugin.h"
 #include "filesystem.h"
 #include "search.h"
@@ -187,10 +188,9 @@ void SourceChanged(HWND dialog, SettingsState& state)
             if (p.canonical.empty() || state.sort == p.order || state.sort == p.order + 1 || state.selected.count(p.order))
                 AddOrder(dialog, p.title.c_str(), p.order, state.sort);
     } else {
-        AddOrder(dialog, L"Name", 1, state.sort);
+        AddOrder(dialog, UiWide("Name"), 1, state.sort);
         for (const auto& c : metadataColumns) {
-            const std::string name(c.title);
-            AddOrder(dialog, std::wstring(name.begin(), name.end()).c_str(), c.ascending, state.sort);
+            AddOrder(dialog, UiWide(c.title), c.ascending, state.sort);
         }
     }
     if (SendDlgItemMessageW(dialog, IDC_ORDER, CB_GETCURSEL, 0, 0) == CB_ERR && state.fs) {
@@ -213,14 +213,7 @@ INT_PTR CALLBACK SettingsProc(HWND dialog, UINT msg, WPARAM wp, LPARAM lp)
         UpdateTheme(dialog, state.dark);
         gGUI->ArrangeHorizontalLines(dialog);
         if (auto* hint = gGUI->AttachHyperLink(dialog, IDC_LIMIT_HINT, STF_DOTUNDERLINE)) {
-            hint->SetActionShowHint(
-                "The default of 200 keeps searches fast. If more items match,\n"
-                "the panel shows the first 200 in the current search order.\n\n"
-                "A limit of 5,000 worked reliably in testing. Choose a limit\n"
-                "that suits your searches and your computer.\n\n"
-                "Enter 0 to show all matches. If your index contains millions\n"
-                "of items, a broad search can use more memory and make the\n"
-                "panel slow to respond while it loads the results.");
+            hint->SetActionShowHint(UiText("The default limit of 200 keeps searches fast. When more items match, the panel shows the first 200 in the current search order. A limit of 5,000 worked reliably in testing. Enter 0 to show every match. With millions of indexed items, broad searches can use more memory and slow down the panel."));
         }
         for (int id : {IDC_COLUMNS_RULE, IDC_SEARCH_RULE, IDC_AVAILABILITY_RULE}) {
             const HWND line = GetDlgItem(dialog, id);
@@ -242,9 +235,9 @@ INT_PTR CALLBACK SettingsProc(HWND dialog, UINT msg, WPARAM wp, LPARAM lp)
             CheckDlgButton(dialog, check.control, mask & check.flag ? BST_CHECKED : BST_UNCHECKED);
         state.sort = fs ? GetResultSort(fs) : 0;
         for (const auto& p : visibleProperties) state.selected.insert(p.order);
-        for (const auto* name : {L"Automatic (prefer 1.4)",
-                state.sources.stable ? L"Everything 1.4" : L"Everything 1.4 (offline)",
-                state.sources.modern ? L"Everything 1.5" : L"Everything 1.5 (offline)"})
+        for (const auto* name : {UiWide("Automatic (prefer 1.4)"),
+                state.sources.stable ? L"Everything 1.4" : UiWide("Everything 1.4 (offline)"),
+                state.sources.modern ? L"Everything 1.5" : UiWide("Everything 1.5 (offline)")})
             SendDlgItemMessageW(dialog, IDC_SOURCE, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(name));
         SendDlgItemMessageW(dialog, IDC_SOURCE, CB_SETCURSEL, static_cast<unsigned>(preferredSource), 0);
         SourceChanged(dialog, state);
@@ -288,7 +281,7 @@ INT_PTR CALLBACK SettingsProc(HWND dialog, UINT msg, WPARAM wp, LPARAM lp)
         const unsigned current = row == CB_ERR ? 0 : static_cast<unsigned>(
             SendDlgItemMessageW(dialog, IDC_ORDER, CB_GETITEMDATA, row, 0)) + descending;
         AdvancedState draft{state->catalog, state->selected, current, state->fs != nullptr};
-        auto result = DialogBoxParamW(gInstance, MAKEINTRESOURCEW(IDD_ADVANCED), dialog, AdvancedProc,
+        auto result = DialogBoxParamW(localization::module, MAKEINTRESOURCEW(IDD_ADVANCED), dialog, AdvancedProc,
                                       reinterpret_cast<LPARAM>(&draft));
         if (result == IDOK || result == IDC_SORT_PROPERTY) {
             state->selected = std::move(draft.selected);
@@ -301,13 +294,13 @@ INT_PTR CALLBACK SettingsProc(HWND dialog, UINT msg, WPARAM wp, LPARAM lp)
         BOOL valid = FALSE;
         const UINT limit = GetDlgItemInt(dialog, IDC_RESULT_LIMIT, &valid, FALSE);
         if (!valid || limit > INT_MAX || GetWindowTextLengthW(GetDlgItem(dialog, IDC_RESULT_LIMIT)) > 10) {
-            MessageBoxW(dialog, L"Enter a whole number from 0 to 2147483647.", L"Maximum results", MB_OK);
+            MessageBoxW(dialog, UiWide("Enter a whole number from 0 to 2147483647."), UiWide("Maximum results"), MB_OK);
             SetFocus(GetDlgItem(dialog, IDC_RESULT_LIMIT));
             return TRUE;
         }
         const UINT retry = GetDlgItemInt(dialog, IDC_NETWORK_RETRY, &valid, FALSE);
         if (!valid || retry > maxNetworkRetrySeconds) {
-            MessageBoxW(dialog, L"Enter a whole number from 0 to 3600 seconds.", L"Network retry delay", MB_OK);
+            MessageBoxW(dialog, UiWide("Enter a whole number from 0 to 3600 seconds."), UiWide("Network retry delay"), MB_OK);
             SetFocus(GetDlgItem(dialog, IDC_NETWORK_RETRY));
             return TRUE;
         }
@@ -352,7 +345,7 @@ void ShowSearchSettings(HWND parent)
 {
     auto* fs = gGeneral->GetPanelPluginFS(PANEL_SOURCE);
     SettingsState state{IsResultsFS(fs) ? fs : nullptr};
-    if (DialogBoxParamW(gInstance, MAKEINTRESOURCEW(IDD_SEARCH_SETTINGS), parent, SettingsProc,
+    if (DialogBoxParamW(localization::module, MAKEINTRESOURCEW(IDD_SEARCH_SETTINGS), parent, SettingsProc,
                         reinterpret_cast<LPARAM>(&state)) == -1)
-        MessageBoxW(parent, L"Could not open Everything Search settings.", L"Everything Search", MB_ICONERROR);
+        MessageBoxW(parent, UiWide("Could not open Everything Search settings."), L"Everything Search", MB_ICONERROR);
 }

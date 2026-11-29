@@ -4,7 +4,7 @@ Everything Search 0.5.1 is a native x64 filesystem plugin for Open Samandarin 0.
 
 ## Build
 
-Use Windows x64 with Visual Studio 2026, its Desktop development with C++ workload, a Windows SDK and CMake 4.2 or later for the Visual Studio 2026 generator. Run these PowerShell commands from the plugin repository. The checkout supplies the headers. CMake checks the contents of the seven headers against the pinned revision. [Visual Studio generator](https://cmake.org/cmake/help/latest/generator/Visual%20Studio%2018%202026.html) · [Upstream native plugin SDK](https://github.com/KRtkovo-eu-AI/salamander/tree/7382688b9ba1c9471a27b19f36beba65825b2940/src/plugins/shared)
+Use Windows x64 with Visual Studio 2026, its Desktop development with C++ workload, a Windows SDK, Python 3 and CMake 4.2 or later for the Visual Studio 2026 generator. Run these PowerShell commands from the plugin repository. The checkout supplies the headers. CMake checks the contents of the seven headers against the pinned revision. [Visual Studio generator](https://cmake.org/cmake/help/latest/generator/Visual%20Studio%2018%202026.html) · [Upstream native plugin SDK](https://github.com/KRtkovo-eu-AI/salamander/tree/7382688b9ba1c9471a27b19f36beba65825b2940/src/plugins/shared)
 
 ```powershell
 git clone --filter=blob:none --sparse --branch 5.0-samandarin-0.16 https://github.com/KRtkovo-eu-AI/salamander.git out/samandarin
@@ -17,13 +17,19 @@ cmake --build out/build --config Release --target EverythingSearch --parallel 1
 
 If you already have the pinned headers, set `$sdk` to that directory and run the last two commands. The loadable file is **`out/build/Release/EverythingSearch.spl`**.
 
+## Interface languages
+
+Building the plugin also builds 33 resource-only DLLs in `Release/lang`. Keep this directory beside the SPL. Both use the same numeric file version. The plugin calls the 0.16 SDK�s `LoadLanguageModule` at startup. Samandarin chooses the module for its active language and owns its lifetime. Samandarin 0.17 supports this layout for third-party plugins. [Host language loader](https://github.com/KRtkovo-eu-AI/salamander/blob/0e9401c18bc17b7d24db069e93160b82d1fa36d2/src/langpack.cpp)
+
+Edit the UTF-8 catalogs under `lang/`. Keep each catalog�s keys in sync with English and preserve numbered placeholders such as `{1}`. The resource generator validates these before compiling the string table and the two dialog templates. `locales.json` records the module names and Windows language IDs used by Samandarin. Build and install the SPL and SLGs together after changing a catalog. The manual is compiled separately in English. Run `python tests/localization/verify.py out/build/Release/EverythingSearch.spl` to compare every compiled string with its catalog, check the dialog resources and verify the language and version records.
+
 ## Install and open
 
 ### Plugins menu icon
 
 Open Samandarin 0.16 x64 loaded the same Release plugin in three isolated profiles. With both Everything versions running, the **Everything Search** entry in the **Plugins** menu showed an orange magnifier for the explicit 1.4.1.1032 source and a red-orange magnifier for the explicit 1.5.0.1424b source. A third profile explicitly selected 1.4 and loaded the plugin after the portable 1.4 instance exited. The menu entry had no icon even though 1.5 was still running.
 
-1. Copy the `.spl` to a directory where it can stay. In the x64 host, open **Plugins → Plugins Manager**, choose **Add**, and select the file. [Open Samandarin 0.16 release](https://github.com/KRtkovo-eu-AI/salamander/releases/tag/5.0-samandarin-0.16)
+1. Copy the `.spl` and the adjacent `lang` directory to a directory where they can stay. In the x64 host, open **Plugins → Plugins Manager**, choose **Add**, and select the file. [Open Samandarin 0.16 release](https://github.com/KRtkovo-eu-AI/salamander/releases/tag/5.0-samandarin-0.16)
 2. Activate the desired panel. Use **Detailed** view with its column headings visible and invoke **Plugins → Everything Search → Open search**. The empty field invites you to type. To move an existing search into its own window, detach its unlocked tab or detach the right panel. [Detached panel instructions](milestone-2.md#reproduce-the-first-click-test)
 3. Type an Everything expression such as `ext:pdf invoice` or `exact:salamand.exe`. The results depend on your index. The plugin requests the first 200 hits in name order and clearing the text clears the list. If the panel reports that the index is loading or Everything is unavailable, restore the default instance and invoke **Open search** again to retry the same text. Navigate to a disk folder to leave the search. Use Plugins Manager to unload the plugin before replacing its binary.
 
@@ -249,3 +255,15 @@ For one item or several siblings, the plugin requests the item menu from the dis
 In the MenuCompareResults instance of Open Samandarin 0.16 x64, a right-click on the SalBuild2 copy of salamand.exe in Everything showed the same dark menu and sequence of top-level commands as a right-click after revealing that file with Shift+F3, except for Rename. The disk panel placed Rename between Delete and Properties. The result menu went directly from Delete to Properties. Both ordinary menus already included Copy as path, Give access to and Send to. The comparison covered the top-level entries only.
 
 With Shift held during the right-click, both panels added Run as different user immediately below Run as administrator. Rename remained available only in the disk panel. The other visible top-level commands and their order matched in both comparisons.
+## Czech interface verification in Samandarin 0.16 and 0.17
+
+On November 29, 2026, both x64 hosts loaded the same plugin and Czech language module from the local installation ZIP. Each test used an isolated file-based host profile with Czech selected, a dark color scheme, an open Everything panel in Detailed view and Everything 1.5 as the source. The following checks were performed in each running host at the desktop's current font and display settings.
+
+| Surface | Observed in both versions |
+| --- | --- |
+| Plugins menu | Under **Pluginy → Everything Search**, all four commands fit: **Otevřít hledání**, **Otevřít nadřazenou složku**, **Nastavení...** and **Nápověda**. The first command showed **Ctrl+Shift+E** beside its caption. The containing-folder command was disabled with an empty result list. |
+| Search field | The full cue **Hledat v Everything** appeared above the column headings. The empty panel displayed **Zadejte dotaz pro Everything.** The cue had low contrast in the dark theme. |
+| Settings | **Nastavení Everything Search** displayed both columns of checkboxes. The long option **Zkracovat dlouhé názvy a cesty k nadřazeným složkám** fit on one line. **Výchozí**, **0 = bez omezení** and **tipy** remained distinct on the limit row. The four bottom buttons had equal widths and their captions fit. |
+| Advanced | **Pokročilé vlastnosti** opened from Settings. **Filtrovat vlastnosti**, **Zobrazit jako sloupec výsledků** and **Řadit podle vlastnosti** fit without clipping or overlap. The list showed Czech built-in names such as **Název**, **Nadřazená složka** and **Počet spuštění** alongside names supplied by Everything in English, including **Type**, **Width** and **Height**. |
+
+The 0.17 host was built locally from revision `0e9401c18bc17b7d24db069e93160b82d1fa36d2`. Its Czech translation archive lacked four empty control records in host dialogs 640 and 641. The test host's language module was built after adding those records from the matching English resource export. The plugin's Czech module was used directly from the ZIP. The development host also reported that its optional crash reporter was unavailable at startup. Both host windows were left open after inspection.

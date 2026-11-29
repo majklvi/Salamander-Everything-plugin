@@ -1,5 +1,6 @@
 #include "modern_search.h"
 #include "result_order.h"
+#include "localization.h"
 #include <everything_ipc.h>
 #define EVERYTHING3_USERAPI
 #include <Everything3.h>
@@ -112,7 +113,11 @@ std::vector<Property> ReadModernCatalog(const Sources& sources)
         if (title.empty()) break;
         auto builtin = std::find_if(std::begin(fields), std::end(fields), [=](auto f){ return f.property == id; });
         if (builtin != std::end(fields)) {
-            catalog.push_back({{}, std::move(title), builtin->ascending});
+            const char* label = "Name";
+            for (const auto& column : metadataColumns)
+                if (column.ascending == builtin->ascending) label = column.title;
+            const auto localized = UiWide(label);
+            catalog.push_back({{}, *localized ? localized : std::move(title), builtin->ascending});
         } else {
             auto canonical = ReadText([&](wchar_t* p, size_t n){ return Everything3_GetPropertyCanonicalNameW(client.get(), id, p, n); });
             if (!canonical.empty()) catalog.push_back(RegisterProperty(canonical, title));

@@ -4,6 +4,8 @@ Install
 1. Install and start Everything 1.4 or 1.5 in the same Windows session.
    Downloads: https://www.voidtools.com/downloads/
 2. Unzip the entire archive into the folder containing salamand.exe.
+   Keep plugins\EverythingSearch\lang beside EverythingSearch.spl.
+   Samandarin selects the plugin language when it loads the plugin.
 3. In Plugins > Plugins Manager, choose Add and select
    plugins\EverythingSearch\EverythingSearch.spl. If already listed, choose Test to load it.
 4. In Detailed view with column headings visible, press Ctrl+Shift+E and type

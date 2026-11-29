@@ -11,7 +11,7 @@ struct TestHost {
     void SalMessageBoxEx(const MSGBOXEX_PARAMS* message) {
         ++calls;
         if (!message->URL || std::string_view(message->URL) != "https://www.voidtools.com/downloads/" ||
-            !message->URLText || std::string_view(message->Text).find("No installation") == std::string_view::npos)
+            !message->URLText || std::string_view(message->Text).find("Everything 1.4 was not detected") == std::string_view::npos)
             throw std::runtime_error("Missing installation must offer the official download");
     }
 } host;

@@ -1,3 +1,4 @@
+#include "localization.h"
 #include "plugin.h"
 #include "filesystem.h"
 #include "search.h"
@@ -341,19 +342,19 @@ public:
         return TRUE;
     }
     BOOL WINAPI GetNoItemsInPanelText(char* buffer, int size) override {
-        const char* message = "No matches.";
+        const char* message = UiText("No matches.");
         if (!HasSearch())
-            message = "Type an Everything query.";
+            message = UiText("Type an Everything query.");
         else if (pending)
-            message = "Searching Everything...";
+            message = UiText("Searching Everything...");
         else if (state == SearchState::LoadingIndex)
-            message = "Everything is loading its index. Run Open search to retry.";
+            message = UiText("Everything is loading its index. Run Open search to retry.");
         else if (state == SearchState::Unavailable)
-            message = "Everything is unavailable. Run Open search to retry.";
+            message = UiText("Everything is unavailable. Run Open search to retry.");
         else if (state == SearchState::UnsupportedSort)
-            message = "Everything could not return this query order. Choose another column in Settings.";
+            message = UiText("Everything could not return this query order. Choose another column in Settings.");
         else if (allUnavailable)
-            message = "All returned items are hidden because they are unavailable.";
+            message = UiText("All returned items are hidden because they are unavailable.");
         return size > 0 && SUCCEEDED(StringCchCopyA(buffer, size, message));
     }
     BOOL WINAPI TryCloseOrDetach(BOOL force, BOOL canDetach, BOOL& detach, int reason) override {

@@ -1,3 +1,4 @@
+#include "localization.h"
 #include "plugin.h"
 #include "modern_search.h"
 
@@ -54,18 +55,18 @@ void CheckSearchPrerequisite(HWND parent)
     const auto sources = DiscoverSources();
     if (sources.UseModern(preferredSource) ? sources.modern : sources.stable) return;
     std::string name = preferredSource == Source::Modern15 ? "Everything 1.5" :
-                       preferredSource == Source::Stable14 ? "Everything 1.4" : "Everything 1.4 or 1.5";
+                       preferredSource == Source::Stable14 ? "Everything 1.4" : UiText("Everything 1.4 or 1.5");
     MSGBOXEX_PARAMS box{};
     box.HParent = parent;
     box.Caption = "Everything Search";
     box.Flags = MB_OK | MB_ICONINFORMATION;
     std::string message;
     if (Installed(preferredSource)) {
-        message = "Start " + name + " in this Windows session with IPC enabled, then open the search again.";
+        message = UiFormat("Start {1} in this Windows session with IPC enabled, then open the search again.", {name});
     } else {
-        message = "No installation of " + name + " was detected. Install Everything or start your portable copy, then open the search again.";
+        message = UiFormat("{1} was not detected. Install Everything or start your portable copy, then open the search again.", {name});
         box.URL = "https://www.voidtools.com/downloads/";
-        box.URLText = "Download Everything from voidtools";
+        box.URLText = UiText("Download Everything from voidtools");
     }
     box.Text = message.c_str();
     gGeneral->SalMessageBoxEx(&box);

@@ -1,3 +1,4 @@
+#include "localization.h"
 #include "filter_catalog.h"
 #include "modern_search.h"
 #include <windows.h>
@@ -144,6 +145,14 @@ void RefreshFilterCatalog()
     const auto sources = DiscoverSources();
     const bool modern = sources.UseModern(preferredSource);
     catalog = Defaults(modern);
+    for (auto& filter : catalog) {
+        filter.builtinName = filter.name;
+        if (filter.name != L"Everything") {
+            std::string key;
+            for (wchar_t c : filter.name) key.push_back(static_cast<char>(c));
+            filter.name = UiWide(key.c_str());
+        }
+    }
     const DWORD length = GetEnvironmentVariableW(L"APPDATA", nullptr, 0);
     std::wstring roaming(length, 0);
     const DWORD copied = length ? GetEnvironmentVariableW(L"APPDATA", roaming.data(), length) : 0;
@@ -157,7 +166,8 @@ void RefreshFilterCatalog()
         ReadCatalog(dir / L"Filters.csv", saved);
     for (auto& filter : saved) {
         const auto existing = std::find_if(catalog.begin(), catalog.end(), [&](const EverythingFilter& other) {
-            return _wcsicmp(other.name.c_str(), filter.name.c_str()) == 0;
+            return _wcsicmp(other.name.c_str(), filter.name.c_str()) == 0 ||
+                   (!other.builtinName.empty() && _wcsicmp(other.builtinName.c_str(), filter.name.c_str()) == 0);
         });
         if (existing == catalog.end()) catalog.push_back(std::move(filter));
         else *existing = std::move(filter);

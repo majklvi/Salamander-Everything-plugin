@@ -1,0 +1,4 @@
+#include "settings_resource.h"
+
+IDI_CHECKING ICON "checking.ico"
+IDI_UNAVAILABLE ICON "unavailable.ico"

@@ -1,3 +1,4 @@
+#include "localization.h"
 #include "plugin.h"
 #include "subclass_dispatch.h"
 #include "filesystem.h"
@@ -240,7 +241,7 @@ bool Bind(Binding& binding, HWND frame, HWND list, CPluginFSInterfaceAbstract* f
     binding.panel = GetParent(list);
     binding.fs = fs;
     binding.natural = InParent(list, binding.panel);
-    binding.popup = CreateWindowExW(WS_EX_TOOLWINDOW, editorClass, L"Everything search",
+    binding.popup = CreateWindowExW(WS_EX_TOOLWINDOW, editorClass, UiWide("Everything search"),
         WS_POPUP | WS_CLIPCHILDREN | (IsWindowEnabled(frame) ? 0 : WS_DISABLED),
         0, 0, 0, 0, frame, nullptr, gInstance, nullptr);
     if (!binding.popup)
@@ -250,7 +251,7 @@ bool Bind(Binding& binding, HWND frame, HWND list, CPluginFSInterfaceAbstract* f
         binding.popup, nullptr, gInstance, nullptr);
     if (!binding.edit)
         return false;
-    SendMessageW(binding.edit, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(L"Search Everything"));
+    SendMessageW(binding.edit, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(UiWide("Search Everything")));
     SendMessageW(binding.edit, EM_SETSEL, GetQuery(fs).size(), GetQuery(fs).size());
     return ObserveWindow(binding.edit, EditProc, 0) &&
            ObserveWindow(frame, HostProc, 0) &&

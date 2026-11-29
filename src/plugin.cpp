@@ -1,3 +1,4 @@
+#include "localization.h"
 #include "plugin.h"
 #include "availability.h"
 #include "settings_resource.h"
@@ -114,19 +115,18 @@ public:
 class SearchPlugin final : public CPluginInterfaceAbstract {
 public:
     void WINAPI About(HWND parent) override {
-        MessageBoxA(parent, "Everything Search " EVERYTHING_SEARCH_VERSION
-                    "\nSearch the Everything index in the active panel.",
-                    "Everything Search", MB_OK | MB_ICONINFORMATION);
+        const auto text = std::wstring(L"Everything Search " EVERYTHING_SEARCH_VERSION L"\n") + UiWide("Search the Everything index in the active panel.");
+        MessageBoxW(parent, text.c_str(), L"Everything Search", MB_OK | MB_ICONINFORMATION);
     }
     void WINAPI Connect(HWND, CSalamanderConnectAbstract* host) override {
         RegisterMenuIcon(host);
-        host->AddMenuItem(-1, "&Open search", SALHOTKEY('E', HOTKEYF_CONTROL | HOTKEYF_SHIFT), openSearch, FALSE,
+        host->AddMenuItem(-1, UiText("&Open search"), SALHOTKEY('E', HOTKEYF_CONTROL | HOTKEYF_SHIFT), openSearch, FALSE,
                           MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
-        host->AddMenuItem(-1, "Open &containing folder", 0, openContainingFolder, TRUE,
+        host->AddMenuItem(-1, UiText("Open &containing folder"), 0, openContainingFolder, TRUE,
                           MENU_EVENT_THIS_PLUGIN_FS, MENU_EVENT_THIS_PLUGIN_FS, MENU_SKILLLEVEL_ALL);
-        host->AddMenuItem(-1, "&Settings...", 0, settingsCommand, FALSE,
+        host->AddMenuItem(-1, UiText("&Settings..."), 0, settingsCommand, FALSE,
                           MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
-        host->AddMenuItem(-1, "&Help", 0, helpCommand, FALSE,
+        host->AddMenuItem(-1, UiText("&Help"), 0, helpCommand, FALSE,
                           MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
     }
     void WINAPI Event(int event, DWORD) override {
@@ -240,10 +240,11 @@ extern "C" int WINAPI SalamanderPluginGetSDKVer() { return LAST_VERSION_OF_SALAM
 
 extern "C" CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbstract* host) {
     SalamanderVersion = host->GetVersion();
-    if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER ||
+    if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER) return nullptr;
+    if (!localization::Initialize(gInstance, host->LoadLanguageModule(host->GetParentWindow(), "Everything Search")) ||
         !host->SetBasicPluginData("Everything Search", FUNCTION_FILESYSTEM | FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
                                   EVERYTHING_SEARCH_VERSION, "Michal Várady",
-                                  "Search the Everything index in a fixed panel field.", "EverythingSearch",
+                                  UiText("Search the Everything index in a fixed panel field."), "EverythingSearch",
                                   nullptr, "everything")) {
         return nullptr;
     }
