@@ -25,8 +25,10 @@ Tested the x64 ZIP from commit `b9c726f` (SHA-256 `a9825592377adb5b4a40275587c2a
 
 The search-field F1 fix was verified separately in Samandarin 0.16 and 0.17 with both manuals installed. Each test opened a single Everything Search Help window on the English Getting started topic. [F1 verification](build-and-test.md#f1-in-the-search-field)
 
+The rebuilt 0.5.2 x64 ZIP from commit `03ef733` (SHA-256 `ae675b853a2106e5cb3f1249af98af55be9eaf5c4f13c0c36bbc35ff769328d7`) passed clean installation in Czech Samandarin 0.16 x64 and Slovak Samandarin 0.17 x64. Each isolated profile started without Everything Search files, registration or settings. After extraction and registration through Plugins Manager, version 0.5.2 displayed the search field in the host language. In each instance, F1 from the focused search field opened exactly one window on the English Getting started topic from the packaged CHM. Both installations had the host manual available.
+
 Before publishing:
 
 1. Review translations in context, including a right-to-left language and a CJK language.
-2. Extend installation coverage to the released 0.16 host. Check the dark hint and a real query on Everything 1.4 and 1.5. If catalog installation is offered, verify the manager installs the complete language directory and CHM.
+2. Check the dark hint and a real query on Everything 1.4 and 1.5. If catalog installation is offered, verify the manager installs the complete language directory and CHM.
 3. Once approved for publication, tag the verified commit `v0.5.2`, attach the tested ZIP and publish the English notes. Compare the uploaded asset checksum with the tested ZIP.
