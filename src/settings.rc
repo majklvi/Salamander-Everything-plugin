@@ -21,7 +21,7 @@ BEGIN
     AUTOCHECKBOX    "Date r&un", IDC_DATE_RUN, 112, 55, 110, 10
     AUTOCHECKBOX    "Date recentl&y changed", IDC_RECENTLY_CHANGED, 112, 66, 110, 10
     AUTOCHECKBOX    "File &list", IDC_FILE_LIST, 112, 77, 110, 10
-    PUSHBUTTON      "Ad&vanced...", IDC_ADVANCED, 15, 100, 65, 14
+    PUSHBUTTON      "Ad&vanced...", IDC_ADVANCED, 161, 100, 65, 14
     LTEXT           "Search results", -1, 8, 117, 52, 8, WS_GROUP
     CONTROL         "", IDC_SEARCH_RULE, "Static", SS_ETCHEDHORZ | WS_GROUP, 62, 121, 164, 1
     LTEXT           "Current search &order", IDC_ORDER_LABEL, 8, 131, 77, 12
