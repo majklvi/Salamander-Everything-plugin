@@ -527,6 +527,24 @@ LRESULT CALLBACK HostProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, bool& forwa
     return 0;
 }
 
+constexpr COLORREF darkEditBackground = RGB(42, 42, 42);
+
+void PaintDarkSearchCue(HWND edit, HDC dc)
+{
+    const int saved = SaveDC(dc);
+    RECT client{};
+    GetClientRect(edit, &client);
+    SetDCBrushColor(dc, darkEditBackground);
+    FillRect(dc, &client, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
+    RECT text{};
+    SendMessageW(edit, EM_GETRECT, 0, reinterpret_cast<LPARAM>(&text));
+    SelectObject(dc, reinterpret_cast<HFONT>(SendMessageW(edit, WM_GETFONT, 0, 0)));
+    SetTextColor(dc, RGB(190, 190, 190));
+    SetBkMode(dc, TRANSPARENT);
+    DrawTextW(dc, UiWide("Search Everything"), -1, &text, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
+    RestoreDC(dc, saved);
+}
+
 LRESULT CALLBACK EditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, bool& forward, DWORD_PTR)
 {
     auto it = std::find_if(bindings.begin(), bindings.end(),
@@ -536,6 +554,20 @@ LRESULT CALLBACK EditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, bool& forwa
         return 0;
     }
     Binding& binding = *it;
+    // The themed EDIT chooses its own low-contrast color for EM_SETCUEBANNER.
+    // Keep the native banner for accessibility and draw the empty dark field.
+    if ((msg == WM_PAINT || msg == WM_PRINTCLIENT) && binding.dark &&
+        !binding.composing && GetWindowTextLengthW(hwnd) == 0) {
+        if (msg == WM_PRINTCLIENT) {
+            PaintDarkSearchCue(hwnd, reinterpret_cast<HDC>(wp));
+        } else {
+            PAINTSTRUCT paint{};
+            HDC dc = BeginPaint(hwnd, &paint);
+            PaintDarkSearchCue(hwnd, dc);
+            EndPaint(hwnd, &paint);
+        }
+        return 0;
+    }
     if (msg == WM_HELP) {
         gGeneral->OpenHtmlHelp(hwnd, HHCDisplayContext, IDH_SEARCH, FALSE);
         return 0;
@@ -543,6 +575,15 @@ LRESULT CALLBACK EditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, bool& forwa
     if (msg == WM_KILLFOCUS) binding.enterWhenListed = false;
     if (msg == WM_IME_STARTCOMPOSITION) binding.composing = true;
     if (msg == WM_IME_ENDCOMPOSITION) binding.composing = false;
+    // EDIT also paints synchronously during selection and focus changes.
+    // Repaint the cue after the native handler has finished those operations.
+    if (binding.dark && !binding.composing && (msg == WM_SETFOCUS || msg == WM_KILLFOCUS ||
+        msg == WM_LBUTTONUP || msg == EM_SETSEL || msg == WM_IME_ENDCOMPOSITION) &&
+        GetWindowTextLengthW(hwnd) == 0) {
+        const auto result = DefSubclassProc(hwnd, msg, wp, lp);
+        InvalidateRect(hwnd, nullptr, FALSE);
+        return result;
+    }
     const bool control = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
     if (msg == WM_KEYDOWN && wp >= VK_F3 && wp <= VK_F6 && control &&
         !(GetKeyState(VK_SHIFT) & 0x8000) && !(GetKeyState(VK_MENU) & 0x8000) && !binding.composing) {
@@ -629,10 +670,9 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         if ((msg == WM_CTLCOLOREDIT || msg == WM_CTLCOLORSTATIC) && binding.dark &&
             reinterpret_cast<HWND>(lp) == binding.edit) {
             const auto dc = reinterpret_cast<HDC>(wp);
-            constexpr COLORREF background = RGB(42, 42, 42);
-            SetBkColor(dc, background);
+            SetBkColor(dc, darkEditBackground);
             SetTextColor(dc, RGB(230, 230, 230));
-            SetDCBrushColor(dc, background);
+            SetDCBrushColor(dc, darkEditBackground);
             return reinterpret_cast<LRESULT>(GetStockObject(DC_BRUSH));
         }
         if (msg == WM_THEMECHANGED || msg == WM_SETTINGCHANGE) ScheduleEditorSync();
@@ -646,6 +686,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             gGeneral->GetPanelPluginFS(PANEL_SOURCE) == binding.fs) {
             binding.enterWhenListed = false;
             const int length = GetWindowTextLengthW(binding.edit);
+            if (!length && binding.dark) InvalidateRect(binding.edit, nullptr, FALSE);
             std::wstring text(static_cast<size_t>(length) + 1, L'\0');
             text.resize(GetWindowTextW(binding.edit, text.data(), length + 1));
             SetQuery(binding.fs, text);

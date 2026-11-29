@@ -267,3 +267,9 @@ On November 29, 2026, both x64 hosts loaded the same plugin and Czech language m
 | Advanced | **Pokročilé vlastnosti** opened from Settings. **Filtrovat vlastnosti**, **Zobrazit jako sloupec výsledků** and **Řadit podle vlastnosti** fit without clipping or overlap. The list showed Czech built-in names such as **Název**, **Nadřazená složka** and **Počet spuštění** alongside names supplied by Everything in English, including **Type**, **Width** and **Height**. |
 
 The 0.17 host was built locally from revision `0e9401c18bc17b7d24db069e93160b82d1fa36d2`. Its Czech translation archive lacked four empty control records in host dialogs 640 and 641. The test host's language module was built after adding those records from the matching English resource export. The plugin's Czech module was used directly from the ZIP. The development host also reported that its optional crash reporter was unavailable at startup. Both host windows were left open after inspection.
+
+### Dark search hint after the contrast adjustment
+
+On November 29, 2026, the Czech dark-theme check was repeated in Open Samandarin 0.16 x64 and a local 0.17 x64 build from the head of [PR 890](https://github.com/KRtkovo-eu-AI/salamander/pull/890), revision `03fb7f4098203b2b8a4f5fb76fc875da9842270b`. Both hosts used the same updated plugin. The empty search field draws its localized hint in `#BEBEBE` against `#2A2A2A`.
+
+In each running host, **Hledat v Everything** was legible above the results before and after clicking the empty field. Typing **salamand** replaced the hint with the query. Selecting the query with Ctrl+A and clearing it with Backspace immediately restored the light gray hint with the caret still in the field. Windows accessibility continued to expose the Czech cue as the edit control's description. Both test windows were left open.
