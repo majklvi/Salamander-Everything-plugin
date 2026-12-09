@@ -2,9 +2,11 @@
 
 [Samandarin x64 release](https://github.com/majklvi/Salamander-Everything-plugin/releases/latest) · [Builds for Altap 4.0 and Open Salamander 5.0](docs/build-and-test.md#altap-salamander-40-and-open-salamander-50) · [Installation guide](docs/INSTALL.txt) · [FAQ](docs/faq.md) · [Release checks and response times](docs/milestone-5.md)
 
-Everything Search 0.5.3 has separate native x64 builds for Altap Salamander 4.0, Open Salamander 5.0 and Open Samandarin. Choose the build for your host. Type an Everything expression above the panel's column headings to see up to 200 matches by default from the selected Everything instance. Detailed view shows **Name**, **Size**, **Date modified** and **Parent folder** by default. Use **Plugins → Everything Search → Settings…** to show additional information from the index, including creation and access times, file attributes and extensions. [Build and install](docs/build-and-test.md) · [Available columns and verification](docs/result-metadata.md)
+Everything Search 0.5.4 has separate native x64 builds for Altap Salamander 4.0, Open Salamander 5.0 and Open Samandarin 0.17. Choose the build for your host. Type an Everything expression above the panel's column headings to see up to 200 matches by default from the selected Everything instance. Detailed view shows **Name**, **Size**, **Date modified** and **Parent folder** by default. Use **Plugins → Everything Search → Settings…** to show additional information from the index, including creation and access times, file attributes and extensions. [Build and install](docs/build-and-test.md) · [Available columns and verification](docs/result-metadata.md)
 
 Enable **Parent folder** to distinguish identical names. Press **Enter** on a result to open it, or press **Shift+F3** to open its containing folder in the same panel and focus the item. [File action and sort tests](docs/milestone-4.md)
+
+Everything Search 0.5.4 adds Next and Previous across panel results in supported viewers on Open Samandarin 0.17, including PictView and Internal Viewer.
 
 Use **F3** to view a result and **F4** to edit it. **F5** copies, **F6** moves and **F8/Del** deletes the marked items. Right-click a result for its menu. These operations preserve the Everything run count. [File operations and verification](docs/result-metadata.md#file-operations-in-search-results)
 

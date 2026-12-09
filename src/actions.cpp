@@ -3,11 +3,17 @@
 #include "actions.h"
 #include "spl_gui.h"
 #include "search.h"
+#include "result_listing.h"
+#ifndef EVERYTHING_SEARCH_CLASSIC_HOST
+#include "samandarin_viewer_source.h"
+#endif
 
 #include <wrl/client.h>
 #include <shobjidl.h>
 #include <cstring>
 #include <filesystem>
+#include <new>
+#include <optional>
 #include <shellapi.h>
 #include <vector>
 
@@ -189,18 +195,78 @@ void RevealResult(int panel, const SearchHit& hit)
 }
 using Microsoft::WRL::ComPtr;
 
-void ViewResult(HWND parent, CSalamanderForViewFileOnFSAbstract* viewer, const SearchHit& hit)
+#ifndef EVERYTHING_SEARCH_CLASSIC_HOST
+namespace {
+CSalamanderFSViewerSourceAbstract* ResultViewerService()
+{
+    CSalamanderServiceQuery query{SALAMANDER_SERVICE_FS_VIEWER_SOURCE,
+                                 SALAMANDER_FS_VIEWER_SOURCE_VERSION_1_0, 0};
+    CSalamanderServiceResult result{};
+    if (!gGeneral->QueryService(&query, &result) || result.Version < query.MinimumVersion)
+        return nullptr;
+    return static_cast<CSalamanderFSViewerSourceAbstract*>(result.Interface);
+}
+
+std::optional<bool> ViewSearchSnapshot(HWND parent, CSalamanderForViewFileOnFSAbstract* viewer,
+                                      int panel, const CFileData* focused, int& sourceUID)
+{
+    auto* service = panel >= 0 && viewer ? ResultViewerService() : nullptr;
+    if (!service) return {};
+
+    const auto* page = GetListingPage(gGeneral->GetPanelPluginData(panel));
+    std::vector<std::pair<std::wstring, BOOL>> paths;
+    std::vector<CSalamanderFSViewerItem> items;
+    int current = -1;
+    try {
+        int rowIndex = 0;
+        while (const auto* row = gGeneral->GetPanelItem(panel, &rowIndex, nullptr)) {
+            const auto* hit = FindResultHit(page, row);
+            if (!hit || hit->directory) continue;
+            fs::path path(DiskSpelling(hit->path));
+            if (!path.is_absolute() || !path.has_filename()) continue;
+            if (row == focused) current = static_cast<int>(paths.size());
+            paths.emplace_back(path.native(), row->Selected != 0);
+        }
+        if (current < 0 || paths.size() < 2) return {};
+        items.reserve(paths.size());
+        for (const auto& path : paths)
+            items.push_back({path.first.c_str(), path.second});
+    } catch (const std::bad_alloc&) {
+        return {};
+    }
+    return service->OpenViewer(viewer, parent, items.data(), static_cast<int>(items.size()),
+                               current, &sourceUID) != FALSE;
+}
+}
+#endif
+
+void ReleaseResultViewerSource(int& sourceUID)
+{
+#ifndef EVERYTHING_SEARCH_CLASSIC_HOST
+    if (sourceUID >= 0)
+        if (auto* service = ResultViewerService()) service->ReleaseSource(sourceUID);
+#endif
+    sourceUID = -1;
+}
+
+void ViewResult(HWND parent, CSalamanderForViewFileOnFSAbstract* viewer, const SearchHit& hit,
+                int panel, const CFileData* focused, int& sourceUID)
 {
     fs::path path;
     if (hit.directory || !ResolveTarget(hit, path)) return;
 #ifdef EVERYTHING_SEARCH_CLASSIC_HOST
+    (void)panel;
+    (void)focused;
+    (void)sourceUID;
     char name[MAX_PATH];
     if (!EncodeClassicPath(path, name)) return;
     const BOOL opened = viewer && viewer->OpenViewer(parent, name, nullptr, nullptr);
 #else
     const auto name = path.u8string();
-    const BOOL opened = viewer ? viewer->OpenViewer(parent, name.c_str(), nullptr, nullptr)
-                               : gGeneral->OpenFileInConfiguredViewer(parent, name.c_str());
+    const auto snapshot = ViewSearchSnapshot(parent, viewer, panel, focused, sourceUID);
+    const BOOL opened = snapshot ? *snapshot
+        : viewer ? viewer->OpenViewer(parent, name.c_str(), nullptr, nullptr)
+                 : gGeneral->OpenFileInConfiguredViewer(parent, name.c_str());
 #endif
     if (!opened)
         Report(UiWide("Could not open the file in the configured viewer."), path.native());

@@ -63,6 +63,7 @@ public:
         key.limit = configuredResultLimit;
         key.properties = visibleProperties;
     }
+    ~ResultsFS() { ReleaseResultViewerSource(viewerSourceUID); }
 
     std::uint64_t Instance() const { return key.instance; }
     const std::wstring& Query() const { return query; }
@@ -371,6 +372,7 @@ public:
     }
     void WINAPI Event(int event, DWORD) override {
         if (event == FSE_DETACHED) {
+            ReleaseResultViewerSource(viewerSourceUID);
             detached = true;
             CancelSearch(key.instance);
             pending = polling = listingCurrent = false;
@@ -429,7 +431,7 @@ public:
     void WINAPI ViewFile(const char*, HWND parent, CSalamanderForViewFileOnFSAbstract* viewer,
                          CFileData& file) override {
         SearchHit hit;
-        if (CopyHit(&file, hit)) ViewResult(parent, viewer, hit);
+        if (CopyHit(&file, hit)) ViewResult(parent, viewer, hit, Panel(), &file, viewerSourceUID);
     }
     BOOL WINAPI Delete(const char*, int mode, HWND parent, int, int files, int dirs, BOOL& cancel) override {
         if (mode == 1) {
@@ -489,6 +491,7 @@ public:
     void WINAPI ShowSecurityInfo(HWND) override {}
 
 private:
+    int viewerSourceUID = -1;
     std::vector<SearchHit> pendingOperation; // Exact paths captured before the modal host dialog.
     SearchKey key{};
     std::wstring query;

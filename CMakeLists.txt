@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(EverythingSearch VERSION 0.5.3 LANGUAGES C CXX RC)
+project(EverythingSearch VERSION 0.5.4 LANGUAGES C CXX RC)
 
 if(NOT WIN32 OR NOT MSVC OR NOT MSVC_CXX_ARCHITECTURE_ID STREQUAL "x64")
     message(FATAL_ERROR "Configure with an x64 MSVC-compatible Windows toolchain.")
@@ -9,7 +9,7 @@ set(SALAMANDER_HOST "samandarin" CACHE STRING "Host for this build directory")
 set_property(CACHE SALAMANDER_HOST PROPERTY STRINGS samandarin altap4 open5)
 set(SAMANDARIN_SDK_DIR "" CACHE PATH "Samandarin SDK directory (also accepted by existing build scripts)")
 if(SALAMANDER_HOST STREQUAL "samandarin")
-    set(package_host "Open-Samandarin-0.16-0.17")
+    set(package_host "Open-Samandarin-0.17")
     set(default_sdk "${SAMANDARIN_SDK_DIR}")
     set(sdk_revision "KRtkovo-eu-AI/salamander at 7382688b9ba1c9471a27b19f36beba65825b2940")
     set(expected_hash "0c36ac8c917c4ac4c21b2579e941f2c365590aa1e8d2916689bd880b68fbcec1")
@@ -74,7 +74,7 @@ target_include_directories(EverythingSearch SYSTEM PRIVATE
     third_party/everything-sdk-v2/include third_party/everything-sdk-v2/ipc)
 target_link_libraries(EverythingSearch PRIVATE SalamanderSdk EverythingSdkV2 EverythingSdkV3 comctl32 user32 gdi32 shell32 ole32 uuid dwmapi uxtheme version advapi32 htmlhelp)
 set_target_properties(EverythingSearch PROPERTIES
-    PREFIX "" SUFFIX ".spl"
+    OUTPUT_NAME "everything-search" PREFIX "" SUFFIX ".spl"
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 include(cmake/Languages.cmake)

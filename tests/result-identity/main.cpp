@@ -64,7 +64,9 @@ namespace {
 std::vector<SearchHit> operationHits;
 ResultOperation lastOperation{};
 }
-void ViewResult(HWND, CSalamanderForViewFileOnFSAbstract*, const SearchHit& hit) { operationHits = {hit}; }
+void ViewResult(HWND, CSalamanderForViewFileOnFSAbstract*, const SearchHit& hit,
+                int, const CFileData*, int&) { operationHits = {hit}; }
+void ReleaseResultViewerSource(int&) {}
 bool OperateOnResults(HWND, ResultOperation operation, const std::vector<SearchHit>& hits, const char*) {
     operationHits = hits;
     lastOperation = operation;

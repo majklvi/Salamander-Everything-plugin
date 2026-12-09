@@ -1,6 +1,6 @@
 # Build and run Everything Search
 
-Everything Search 0.5.3 has x64 builds for Altap Salamander 4.0, Open Salamander 5.0 and Open Samandarin 0.16. It queries a running Everything 1.4 or 1.5 instance selected in Settings. Both SDK clients and their license notices are built into the plugin. Install and run an IPC-capable Everything edition in the same Windows session. [Everything SDK](https://www.voidtools.com/support/everything/sdk/) · [File action and sort tests](milestone-4.md)
+Everything Search 0.5.4 has x64 packages for Altap Salamander 4.0, Open Salamander 5.0 and Open Samandarin 0.17. It queries a running Everything 1.4 or 1.5 instance selected in Settings. Both SDK clients and their license notices are built into the plugin. Install and run an IPC-capable Everything edition in the same Windows session. [Everything SDK](https://www.voidtools.com/support/everything/sdk/) · [File action and sort tests](milestone-4.md)
 
 ## Build
 
@@ -15,13 +15,13 @@ cmake -S . -B out/build -G "Visual Studio 18 2026" -A x64 "-DSAMANDARIN_SDK_DIR:
 cmake --build out/build --config Release --target EverythingSearch --parallel 1
 ```
 
-If you already have the pinned headers, set `$sdk` to that directory and run the last two commands. The loadable file is **`out/build/Release/EverythingSearch.spl`**.
+If you already have the pinned headers, set `$sdk` to that directory and run the last two commands. The loadable file is **`out/build/Release/everything-search.spl`**.
 
 ## Interface languages
 
 Building the plugin also builds 33 resource-only DLLs in `Release/lang`. Keep this directory beside the SPL. Both use the same numeric file version. The plugin calls the 0.16 SDK�s `LoadLanguageModule` at startup. Samandarin chooses the module for its active language and owns its lifetime. Samandarin 0.17 supports this layout for third-party plugins. [Host language loader](https://github.com/KRtkovo-eu-AI/salamander/blob/0e9401c18bc17b7d24db069e93160b82d1fa36d2/src/langpack.cpp)
 
-Edit the UTF-8 catalogs under `lang/`. Keep each catalog�s keys in sync with English and preserve numbered placeholders such as `{1}`. The resource generator validates these before compiling the string table and the two dialog templates. `locales.json` records the module names and Windows language IDs used by Samandarin. Build and install the SPL and SLGs together after changing a catalog. The manual is compiled separately in English. Run `python tests/localization/verify.py out/build/Release/EverythingSearch.spl` to compare every compiled string with its catalog, check the dialog resources and verify the language and version records.
+Edit the UTF-8 catalogs under `lang/`. Keep each catalog�s keys in sync with English and preserve numbered placeholders such as `{1}`. The resource generator validates these before compiling the string table and the two dialog templates. `locales.json` records the module names and Windows language IDs used by Samandarin. Build and install the SPL and SLGs together after changing a catalog. The manual is compiled separately in English. Run `python tests/localization/verify.py out/build/Release/everything-search.spl` to compare every compiled string with its catalog, check the dialog resources and verify the language and version records.
 
 ### Altap Salamander 4.0 and Open Salamander 5.0
 
@@ -47,7 +47,7 @@ foreach ($target in $sdkDirs.Keys) {
 }
 ```
 
-Each build produces `Release/EverythingSearch.spl` and a sibling `lang/` directory. With an HTML Help compiler configured, run `cpack -C Release --config "$build/CPackConfig.cmake" -B "$build"` for each target. Each ZIP filename includes the host name, host version and x64 architecture. Extract the appropriate ZIP into the corresponding host installation.
+Each build produces `Release/everything-search.spl` and a sibling `lang/` directory. With an HTML Help compiler configured, run `cpack -C Release --config "$build/CPackConfig.cmake" -B "$build"` for each target. Each ZIP filename includes the host name, host version and x64 architecture. Extract the appropriate ZIP into the corresponding host installation.
 
 ### Version 0.5.3 drive menus and viewer navigation
 
@@ -56,6 +56,37 @@ Altap Salamander 4.0 x64 initially showed the cached 0.5.2 registration after up
 Samandarin's development branch `release/5.0-samandarin-0.17` was checked at `0e9401c18bc17b7d24db069e93160b82d1fa36d2`. PictView and the internal viewer can navigate a disk Branch View. Opening a file from a plugin file system passes a source ID and file index of `-1`. The public viewer enumeration service reads an existing source and has no method for registering an Everything result list. [Disk Branch View viewer support](https://github.com/KRtkovo-eu-AI/salamander/pull/864) | [FS viewer launch](https://github.com/KRtkovo-eu-AI/salamander/blob/0e9401c18bc17b7d24db069e93160b82d1fa36d2/src/zip.cpp#L6575-L6585) | [Enumeration service](https://github.com/KRtkovo-eu-AI/salamander/blob/0e9401c18bc17b7d24db069e93160b82d1fa36d2/src/plugins/shared/spl_gen.h#L918-L945)
 
 The same Samandarin ZIP opened independent left and right queries through the drive menus in 0.16 and 0.17. Clicking the drive-bar magnifier in 0.16 returned focus to the current query. On the 0.17 revision above, a test index contained two different bitmaps called `ES053Viewer.bmp` in `Alpha-red` and `Beta-green`. From disk Branch View, Space in PictView moved from Alpha-red to Beta-green, and Backspace returned to Alpha-red. From the Everything FS, F3 opened the configured PictView on the correct file. With both matches visible in the panel, PictView reported `No more images available`. Choosing PictView through View With gave the same result. The internal viewer also kept the original file after Next and Previous.
+
+### Samandarin 0.17 FS viewer source
+
+Samandarin 0.17 includes the FS viewer source service. The SDK header `src/plugins/shared/spl_fsviewersource.h` declares `Salamander.FSViewerSource` 1.0. Everything Search 0.5.4 queries it at runtime and still builds against the pinned 0.16 SDK. The service adds no methods to existing SDK interfaces. It copies the visible files and marks, starts the viewer chosen by the normal F3 or View With command, and serves the existing viewer enumeration API. Each Everything search panel owns a source. A successful open on a different list of at least two files replaces it. Leaving the search path or closing the search releases it.
+
+#### Released Samandarin 0.17 acceptance, December 9, 2026
+
+The official Open Samandarin 0.17 x64 ZIP ran with Everything Search installed from `EverythingSearch-0.5.4-dev-Open-Samandarin-0.17-x64.zip` in an isolated portable configuration. The plugin ZIP SHA-256 was `c7950ea7b1a253dac3baf08c7f130c99f4befb27d4af0f4392be212101f228af`. The host recorded plugin version 0.5.4. The result-identity test, the missing-source test and the compiled resource check for all 33 language modules passed. [Open Samandarin 0.17 release](https://github.com/KRtkovo-eu-AI/salamander/releases/tag/5.0-samandarin-0.17)
+
+- **PictView 2.29.** `exact:ES053Viewer.bmp` returned two valid images with the same name in different folders. F3 opened the green image in Beta-green. Space opened the red image in Alpha-red. Backspace returned to the green image. The full path and image changed on each transition.
+- **Internal Viewer.** `exact:ES053DriveMenu.txt` returned two documents in different folders. F3, Space and Backspace showed Beta-green, Alpha-red and Beta-green, respectively. The full path and displayed text matched on each transition.
+- **English help.** F1 in the query field and Help in the plugin menu opened the packaged CHM. The Working with results topic described version 0.5.4 and both navigation shortcuts.
+
+#### Initial SDK integration acceptance
+
+| Samandarin 0.17 x64 test | Observed result |
+| --- | --- |
+| F3 on the first of two `ES053Viewer.bmp` matches in different folders | PictView 2.28 opened Beta-green. Space opened Alpha-red. Backspace returned to Beta-green. |
+| F3 on the first of two `ES053DriveMenu.txt` matches | Internal Viewer showed Beta-green, Alpha-red and Beta-green again after Space and Backspace. The full path and text changed together. |
+| PictView with bitmap and text matches in one list | Backspace at the first image skipped the preceding text files. After leaving the Everything path, Space kept the current image and reported that no more images were available. |
+| Same development plugin in upstream 0.17 without the service | F3 opened the focused result in PictView using the single-file path. |
+
+F1 opened the installed CHM. The Working with results topic included the new Space and Backspace instructions.
+
+#### Merged 0.17 branch acceptance, December 1, 2026
+
+The unmodified Samandarin development branch at `3a4ef3d1bfbad280fb1bbde62780f62cf40d6c3e` was built in Release x64. Everything Search was installed from `EverythingSearch-Samandarin-0.17-viewer-qa-x64.zip` in a portable profile. The ZIP SHA-256 was `904a51194633addd942cb48de01e64c285fc342a499316e76310e16249bde5d2`. PictView 2.28 used the same viewer binary as the earlier local test. Its source was unchanged between the two tested revisions. All 33 language modules in the extracted ZIP passed the compiled resource check.
+
+- **PictView.** From `exact:ES053Viewer.bmp`, F3 opened the first match in Beta-green. Space opened Alpha-red and Backspace returned to Beta-green. The title showed each full path.
+- **Internal Viewer.** From `exact:ES053DriveMenu.txt`, F3 opened Beta-green. Space opened Alpha-red and Backspace returned to Beta-green. The full path and visible document text matched on both transitions.
+- **Two viewers from one panel.** With PictView open, changing the same panel's query from the bitmap matches to the text matches still let PictView navigate its original list. Opening the text viewer from the new list invalidated the earlier source. The first PictView window stayed on Beta-green and displayed `No more images available` on Space while the text viewer could navigate its list.
 
 ### Classic x64 acceptance checks, November 29, 2026
 
@@ -79,10 +110,14 @@ Both classic packages passed the 33-language resource check, and their SPL expor
 Open Samandarin 0.16 x64 loaded the same Release plugin in three isolated profiles. With both Everything versions running, the **Everything Search** entry in the **Plugins** menu showed an orange magnifier for the explicit 1.4.1.1032 source and a red-orange magnifier for the explicit 1.5.0.1424b source. A third profile explicitly selected 1.4 and loaded the plugin after the portable 1.4 instance exited. The menu entry had no icon even though 1.5 was still running.
 
 1. Copy the `.spl` and the adjacent `lang` directory to a directory where they can stay. In the x64 host, open **Plugins → Plugins Manager**, choose **Add**, and select the file. [Open Samandarin 0.16 release](https://github.com/KRtkovo-eu-AI/salamander/releases/tag/5.0-samandarin-0.16)
-2. Activate the desired panel. Use **Detailed** view with its column headings visible and invoke **Plugins → Everything Search → Open search**. The empty field invites you to type. To move an existing search into its own window, detach its unlocked tab or detach the right panel. [Detached panel instructions](milestone-2.md#reproduce-the-first-click-test)
+2. Activate the desired panel. Invoke **Plugins → Everything Search → Open search**. The empty field invites you to type. To move an existing search into its own window, detach its unlocked tab or detach the right panel. [Detached panel instructions](milestone-2.md#reproduce-the-first-click-test)
 3. Type an Everything expression such as `ext:pdf invoice` or `exact:salamand.exe`. The results depend on your index. The plugin requests the first 200 hits in name order and clearing the text clears the list. If the panel reports that the index is loading or Everything is unavailable, restore the default instance and invoke **Open search** again to retry the same text. Navigate to a disk folder to leave the search. Use Plugins Manager to unload the plugin before replacing its binary.
 
-Press **Ctrl+Shift+E** to open the search field in the active Detailed panel. From the results, the same shortcut resumes the existing query. While editing, **Down** or **Enter** focuses the first result in the current sort order. An empty result set leaves the caret in the field. **Esc** returns focus to the list and preserves the query. **Tab** switches panels. **Alt+Left** goes back one entry in the active panel's directory history, including while typing.
+Press **Ctrl+Shift+E** to open the search field in the active panel. From the results, the same shortcut resumes the existing query. While editing, **Down** or **Enter** focuses the first result in the current sort order. An empty result set leaves the caret in the field. **Esc** returns focus to the list and preserves the query. **Tab** switches panels. **Alt+Left** goes back one entry in the active panel's directory history, including while typing.
+
+Before the 0.5.4 fix, setting the left panel to Brief on the released Samandarin 0.17 x64 (the Altap 4.0 export stores `View Type` 1) opened the Everything file system without a search field. Switching the open panel to Detailed restored the field, and `exact:ES053DriveMenu.txt` returned both test files. Turning off Left > Show > Header Line also hid the field. Turning it back on restored the field with the same query.
+
+The corrected 0.5.4 development ZIP (SHA-256 `500d1a342ddffe8f0a2858c2777744d119a0c12eb6f8a10ef0e11806a940b8e2`) was checked in the official Samandarin 0.17 x64 release. In the left panel, the export values `View Type` 1 and `Header Line` 1 selected Brief. In the right panel, Detailed was set with `Header Line` 0. Ctrl+Shift+E opened and focused the field in each panel without changing its layout. Each query returned two files, and both queries remained visible. F3 followed by Space and Backspace navigated the text results in Internal Viewer and the bitmaps in PictView. Switching the live left panel to Detailed with visible headings preserved the query and results. The packaged English help opened from F1 and the plugin menu.
 
 ### Keyboard checks in Open Samandarin 0.16 x64
 

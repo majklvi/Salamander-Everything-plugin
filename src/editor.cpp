@@ -171,8 +171,7 @@ HWND SourceList(HWND frame, CPluginFSInterfaceAbstract* fs)
 }
 
 // The header and the horizontal scrollbar container share a window class.
-// Only the container has WS_CLIPCHILDREN. A hidden header or another view
-// means there is no supported strip for this milestone.
+// Only the container has WS_CLIPCHILDREN. A hidden header needs no observer.
 HWND FindHeader(HWND list)
 {
     for (HWND child = GetWindow(list, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT)) {
@@ -184,7 +183,7 @@ HWND FindHeader(HWND list)
     return nullptr;
 }
 
-int DetailedRowHeight(int fontHeight, UINT dpi)
+int PanelRowHeight(int fontHeight, UINT dpi)
 {
     // 0.16 scales the header padding, keeps four device pixels of row
     // padding and rounds the 16-DIP panel icon up to an available size.
@@ -378,19 +377,14 @@ void UpdateStrip(Binding& binding, bool focusRequested)
         RedrawWindow(binding.edit, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME);
     }
     ObserveResultHeader(header, fs);
-    if (!header) {
-        // Keep watching the same results list for header re-creation when the
-        // user switches back to Detailed view. The list uses its full height.
-        binding.rowHeight = 0;
-        binding.enterWhenListed = false;
-        Layout(binding);
-        return;
-    }
     const UINT dpi = GetDpiForWindow(list);
     RECT headerRect{};
-    GetClientRect(header, &headerRect);
-    const int fontHeight = headerRect.bottom - MulDiv(4, dpi, 96);
-    const int row = DetailedRowHeight(fontHeight, dpi);
+    if (header) GetClientRect(header, &headerRect);
+    const int headerPadding = MulDiv(4, dpi, 96);
+    // Brief and Detailed with hidden headings still have a results list.
+    const int fontHeight = headerRect.bottom > headerPadding
+        ? headerRect.bottom - headerPadding : MulDiv(15, dpi, 96);
+    const int row = PanelRowHeight(fontHeight, dpi);
     binding.rowHeight = row;
     if (fontHeight > 0 && fontHeight != binding.fontCellHeight) {
         // The header measures a full text cell. Positive lfHeight uses that same GDI metric.
